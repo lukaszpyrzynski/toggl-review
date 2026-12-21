@@ -1,0 +1,148 @@
+import { Badge, Box, Group, ScrollArea, Text } from '@mantine/core';
+import { IconCircleCheckFilled } from '@tabler/icons-react';
+import { useEffect, useRef } from 'react';
+import { clock, DAY, dayTotal, endOf, hm, type Entry, type Issue, type Record } from './model';
+
+const H = 40; // px per hour
+
+type Seg = { e: Entry; s: number; en: number; col: number; cols: number };
+
+function layout(entries: Entry[], day: number, now: number): Seg[] {
+  const lo = day * DAY, hi = lo + DAY;
+  const segs = entries
+    .map((e) => ({ e, s: Math.max(e.start, lo), en: Math.min(endOf(e, now), hi) }))
+    .filter((x) => x.en > x.s)
+    .sort((a, b) => a.s - b.s);
+  const out: Seg[] = [];
+  let cluster: Seg[] = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const cols = Math.max(1, ...cluster.map((c) => c.col + 1));
+    cluster.forEach((c) => (c.cols = cols));
+    out.push(...cluster);
+    cluster = [];
+  };
+  for (const x of segs) {
+    if (x.s >= clusterEnd && cluster.length) flush();
+    const used = cluster.filter((c) => c.en > x.s).map((c) => c.col);
+    let col = 0;
+    while (used.includes(col)) col++;
+    cluster.push({ ...x, col, cols: 1 });
+    clusterEnd = Math.max(clusterEnd, x.en);
+  }
+  if (cluster.length) flush();
+  return out;
+}
+
+const y = (t: number, day: number) => ((t - day * DAY) / 60) * H;
+
+function Column({ record, day, now, issues, active, onPick }: {
+  record: Record; day: number; now: number; issues: Issue[]; active: Issue | null; onPick: (i: Issue) => void;
+}) {
+  const label = day === 0 ? 'Sunday 20 Dec' : 'Monday 21 Dec';
+  const total = dayTotal(record, day, now);
+  const segs = layout(record.entries, day, now);
+  const plans = record.plans.filter((p) => Math.floor(p.start / DAY) === day);
+  const dim = !!active;
+  const isActive = (pred: (i: Issue) => boolean) => !!active && pred(active);
+
+  return (
+    <Box style={{ flex: 1, minWidth: 0, borderLeft: '1px solid var(--mantine-color-gray-2)', position: 'relative' }}>
+      <Group h={52} px="sm" justify="space-between" wrap="nowrap" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'white', borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
+        <Group gap={6} wrap="nowrap">
+          <Text fw={600} size="sm">{label}</Text>
+          {day === 0 && record.reviewed && <IconCircleCheckFilled size={16} color="var(--mantine-color-teal-6)" />}
+        </Group>
+        <Text size="sm" fw={600} c={day === 0 && issues.length ? 'orange.8' : 'dark'}>{total ? hm(total) : '0h 00m'}</Text>
+      </Group>
+      <Box style={{ position: 'relative', height: 24 * H }}>
+        {Array.from({ length: 24 }).map((_, h) => (
+          <Box key={h} style={{ position: 'absolute', top: h * H, left: 0, right: 0, borderTop: '1px solid var(--mantine-color-gray-1)' }} />
+        ))}
+        <Text size="10px" c="dimmed" style={{ position: 'absolute', top: 4, left: 8 }}>Planned</Text>
+        <Text size="10px" c="dimmed" style={{ position: 'absolute', top: 4, left: '42%' }}>Logged</Text>
+        {plans.map((p) => (
+          <Box key={p.id} style={{
+            position: 'absolute', top: y(p.start, day) + 1, height: y(p.end, day) - y(p.start, day) - 2, left: 6, width: 'calc(38% - 6px)',
+            background: 'repeating-linear-gradient(135deg, var(--mantine-color-gray-1) 0 6px, var(--mantine-color-gray-0) 6px 12px)',
+            border: '1px solid var(--mantine-color-gray-3)', borderRadius: 6, padding: 6, opacity: dim ? 0.6 : 1,
+          }}>
+            <Text size="11px" fw={600} c="gray.7" lh={1.2}>{p.title}</Text>
+            <Text size="10px" c="gray.6">{clock(p.start)} to {clock(p.end)}</Text>
+          </Box>
+        ))}
+        {day === 0 && issues.filter((i) => i.kind === 'gap').map((g) => g.kind === 'gap' && (
+          <Box key={g.key} onClick={() => onPick(g)} style={{
+            position: 'absolute', top: y(g.start, 0) + 2, height: y(g.end, 0) - y(g.start, 0) - 4, left: '42%', right: 6, cursor: 'pointer',
+            border: `${isActive((a) => a.key === g.key) ? 2 : 1.5}px dashed var(--mantine-color-${isActive((a) => a.key === g.key) ? 'violet-6' : 'orange-5'})`,
+            borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: isActive((a) => a.key === g.key) ? 'var(--mantine-color-violet-0)' : 'transparent',
+          }}>
+            <Text size="11px" c={isActive((a) => a.key === g.key) ? 'violet.7' : 'orange.8'} fw={500}>Nothing logged</Text>
+          </Box>
+        ))}
+        {segs.map(({ e, s, en, col, cols }) => {
+          const running = e.end === null;
+          const hot = isActive((a) => (a.kind === 'timer' && a.entry.id === e.id) || (a.kind === 'overlap' && (a.a.id === e.id || a.b.id === e.id)));
+          const issueHere = issues.find((i) => (i.kind === 'timer' && i.entry.id === e.id));
+          const contPrev = e.start < day * DAY;
+          const left = `calc(42% + ${col} * (58% - 6px) / ${cols})`;
+          const width = `calc((58% - 6px) / ${cols} - 3px)`;
+          const h = y(en, day) - y(s, day);
+          return (
+            <Box key={e.id + day} onClick={() => issueHere && onPick(issueHere)} style={{
+              position: 'absolute', top: y(s, day) + 1, height: Math.max(h - 2, 14), left, width,
+              background: running ? 'var(--mantine-color-orange-1)' : e.billable ? 'var(--mantine-color-violet-1)' : 'var(--mantine-color-gray-2)',
+              borderLeft: `3px solid var(--mantine-color-${running ? 'orange-6' : 'violet-5'})`,
+              borderRadius: 6, padding: '4px 6px', overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
+              outline: hot ? '2px solid var(--mantine-color-violet-6)' : 'none', outlineOffset: 1,
+              opacity: dim && !hot ? 0.55 : 1, zIndex: hot ? 3 : 1, transition: 'opacity .2s',
+            }}>
+              <Text size="11px" fw={600} lh={1.2} truncate>{e.desc}</Text>
+              {h > 26 && (
+                <Text size="10px" c="dimmed" lh={1.3}>
+                  {contPrev ? 'Continues from yesterday ' + clock(e.start) : clock(e.start)}{running ? (contPrev ? '' : ', still running') : ' to ' + clock(endOf(e, now))}
+                </Text>
+              )}
+            </Box>
+          );
+        })}
+        {day === 0 && issues.filter((i) => i.kind === 'overlap').map((o) => o.kind === 'overlap' && (
+          <Box key={o.key} onClick={() => onPick(o)} style={{
+            position: 'absolute', top: y(o.start, 0), height: y(o.end, 0) - y(o.start, 0), left: '42%', right: 6, zIndex: 4, cursor: 'pointer',
+            background: 'repeating-linear-gradient(45deg, rgba(253,126,20,.35) 0 4px, transparent 4px 8px)', borderRadius: 4,
+            outline: isActive((a) => a.key === o.key) ? '2px solid var(--mantine-color-violet-6)' : '1px solid var(--mantine-color-orange-5)',
+          }} />
+        ))}
+        {day === 1 && (
+          <Box style={{ position: 'absolute', top: y(now, 1), left: 0, right: 0, borderTop: '2px solid var(--mantine-color-red-5)', zIndex: 6 }}>
+            <Badge size="xs" color="red" style={{ position: 'absolute', top: -9, left: 4 }}>Now</Badge>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+export function Calendar(props: { record: Record; now: number; issues: Issue[]; active: Issue | null; onPick: (i: Issue) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollTo({ top: 7.5 * H });
+  }, []);
+  return (
+    <ScrollArea viewportRef={ref} style={{ flex: 1 }} type="auto">
+      <Group gap={0} align="stretch" wrap="nowrap">
+        <Box w={52} style={{ flexShrink: 0 }}>
+          <Box h={52} style={{ position: 'sticky', top: 0, background: 'white', zIndex: 5, borderBottom: '1px solid var(--mantine-color-gray-2)' }} />
+          <Box style={{ position: 'relative', height: 24 * H }}>
+            {Array.from({ length: 24 }).map((_, h) => (
+              <Text key={h} size="10px" c="dimmed" style={{ position: 'absolute', top: h * H - 6, right: 8 }}>{h ? `${String(h).padStart(2, '0')}:00` : ''}</Text>
+            ))}
+          </Box>
+        </Box>
+        <Column {...props} day={0} />
+        <Column {...props} day={1} />
+      </Group>
+    </ScrollArea>
+  );
+}

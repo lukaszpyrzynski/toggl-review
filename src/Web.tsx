@@ -1,0 +1,79 @@
+import { ActionIcon, Alert, Badge, Box, Button, Group, NavLink, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { IconCalendar, IconChartBar, IconClock, IconFolder, IconPlayerPlayFilled, IconPlayerStopFilled, IconUsers } from '@tabler/icons-react';
+import { Calendar } from './Calendar';
+import { clock, CLIENT, DAY, dayTotal, hm, hms, PROJECT, type Issue, type Record } from './model';
+import { ReviewPanel } from './ReviewPanel';
+import type { Actions } from './store';
+
+export function Web(p: {
+  record: Record; now: number; issues: Issue[]; reviewOpen: boolean; openReview: (key?: string) => void; closeReview: () => void;
+  active: Issue | null; setActive: (k: string) => void; actions: Actions; before: number; undo: () => void; canUndo: boolean; undoAll: () => void;
+}) {
+  const { record, now, issues } = p;
+  const running = record.entries.find((e) => e.end === null);
+  const fromYesterday = running && running.start < DAY;
+  const sunday = dayTotal(record, 0, now);
+  const planned = record.plans.reduce((s, x) => s + x.end - x.start, 0);
+
+  return (
+    <Box style={{ display: 'flex', height: '100%', background: 'white' }}>
+      <Stack w={196} p="sm" gap={2} style={{ background: 'var(--mantine-color-gray-0)', borderRight: '1px solid var(--mantine-color-gray-2)', flexShrink: 0 }}>
+        <Text fw={800} fz="lg" px="sm" py="xs" c="violet.7">Tracker</Text>
+        <NavLink label="Timer" leftSection={<IconClock size={16} />} active variant="light" color="violet" />
+        <NavLink label="Calendar" leftSection={<IconCalendar size={16} />} />
+        <NavLink label="Reports" leftSection={<IconChartBar size={16} />} />
+        <NavLink label="Projects" leftSection={<IconFolder size={16} />} />
+        <NavLink label="Clients" leftSection={<IconUsers size={16} />} />
+      </Stack>
+      <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <Group h={60} px="md" gap="sm" wrap="nowrap" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
+          {running ? (
+            <>
+              <Text fw={600} style={{ flex: 1 }} truncate>{running.desc}</Text>
+              <Badge variant="light" color="violet">{PROJECT} · {CLIENT}</Badge>
+              <Stack gap={0} align="flex-end">
+                <Text fw={700} ff="monospace" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
+                {fromYesterday && <Text size="11px" c="orange.8" fw={500}>since yesterday {clock(running.start)}</Text>}
+              </Stack>
+              <Tooltip label={fromYesterday ? 'This timer started yesterday. Choose when you stopped.' : 'Stop timer'}>
+                <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'}
+                  onClick={() => (fromYesterday ? p.openReview('timer-' + running.id) : p.actions.stopRunningNow(now))}>
+                  <IconPlayerStopFilled size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </>
+          ) : (
+            <>
+              <TextInput placeholder="What are you working on?" variant="unstyled" style={{ flex: 1 }} />
+              <Text fw={700} ff="monospace" c="dimmed">0:00:00</Text>
+              <ActionIcon size={40} radius="xl" color="violet" onClick={() => p.actions.startTimer(now)}><IconPlayerPlayFilled size={18} /></ActionIcon>
+            </>
+          )}
+        </Group>
+        {!p.reviewOpen && issues.length > 0 && (
+          <Alert color="orange" variant="light" m="md" mb={0} radius="md" title="Yesterday doesn’t add up yet">
+            <Group justify="space-between" wrap="nowrap" align="center">
+              <Text size="sm">
+                Sunday shows {hm(sunday)} for Northwind against {hm(planned)} planned. {issues.length === 1 ? 'One thing needs' : `${issues.length} things need`} a look before you bill it.
+              </Text>
+              <Button color="orange" onClick={() => p.openReview()} style={{ flexShrink: 0 }}>Review yesterday</Button>
+            </Group>
+          </Alert>
+        )}
+        {!p.reviewOpen && issues.length === 0 && record.log.length > 0 && (
+          <Alert color="teal" variant="light" m="md" mb={0} radius="md">
+            <Text size="sm">Sunday is reviewed. {hm(sunday)} is ready to bill, the same on your phone.</Text>
+          </Alert>
+        )}
+        <Box style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+          <Calendar record={record} now={now} issues={issues} active={p.reviewOpen ? p.active : null} onPick={(i) => p.openReview(i.key)} />
+          {p.reviewOpen && (
+            <ReviewPanel record={record} before={p.before} now={now} issues={issues} active={p.active} setActive={p.setActive}
+              actions={p.actions} onClose={p.closeReview} undo={p.undo} canUndo={p.canUndo} onUndoAll={p.undoAll}
+              onStartToday={() => { p.actions.startTimer(now); p.closeReview(); }} />
+          )}
+        </Box>
+      </Box>
+    </Box>
+  );
+}
