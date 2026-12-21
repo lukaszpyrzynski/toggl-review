@@ -141,7 +141,7 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
           <Text fz={28} fw={700} style={{ transition: 'color .3s', color: pulse ? 'var(--mantine-color-violet-6)' : undefined }}>{hm(total)}</Text>
           <Text fw={600} c="dimmed">{money(total)}</Text>
         </Group>
-        <Text size="xs" c="dimmed">{Math.round(before) !== Math.round(total) ? `It showed ${hm(before)} (${money(before)}) this morning` : `Against ${hm(record.plans.reduce((x, p) => x + p.end - p.start, 0))} planned`}</Text>
+        {!done && <Text size="xs" c="dimmed">{Math.round(before) !== Math.round(total) ? `It showed ${hm(before)} (${money(before)}) this morning` : `Against ${hm(record.plans.reduce((x, p) => x + p.end - p.start, 0))} planned`}</Text>}
       </Box>
       <ScrollArea style={{ flex: 1 }}>
         {done ? (
@@ -149,7 +149,7 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
             <ThemeIcon size={44} radius="xl" color="teal"><IconCheck /></ThemeIcon>
             <div>
               <Text fw={700} fz="lg">Yesterday is ready to bill</Text>
-              <Text size="sm" c="dimmed" mt={4}>{hm(total)} for Northwind Studio at $60 an hour. Your phone shows the same record.</Text>
+              <Text size="sm" c="dimmed" mt={4}>{hm(total)} for Northwind Studio at $60 an hour.</Text>
             </div>
             <Stack gap={6}>
               {record.log.map((l, i) => (

@@ -72,7 +72,7 @@ export function Web(p: {
           <Paper m="md" mb={0} px="lg" py="md" radius="md" style={{ background: 'var(--mantine-color-teal-0)', border: '1px solid var(--mantine-color-teal-2)' }}>
             <Stack gap={4}>
               <Text fw={700} c="teal.9">Yesterday is ready to bill</Text>
-              <Text size="sm" c="dark.5">{hm(sunday)} for Northwind Studio. Your phone shows the same record.</Text>
+              <Text size="sm" c="dark.5">{hm(sunday)} for Northwind Studio at $60 an hour.</Text>
             </Stack>
           </Paper>
         )}

@@ -3,7 +3,7 @@ import { IconCircleCheckFilled } from '@tabler/icons-react';
 import { useEffect, useRef } from 'react';
 import { clock, DAY, dayTotal, endOf, hm, type Entry, type Issue, type Record } from './model';
 
-const H = 40; // px per hour
+let H = 40; // px per hour, taller while reviewing so short logs stay readable
 
 type Seg = { e: Entry; s: number; en: number; col: number; cols: number };
 
@@ -91,14 +91,14 @@ function Column({ record, day, now, issues, active, onPick }: {
           const h = y(en, day) - y(s, day);
           return (
             <Box key={e.id + day} onClick={() => issueHere && onPick(issueHere)} style={{
-              position: 'absolute', top: running && h < 24 ? y(en, day) - 23 : y(s, day) + 1, height: Math.max(h - 2, 22), left, width,
+              position: 'absolute', top: running && h < 24 ? y(en, day) - 23 : y(s, day) + 1, height: running ? Math.max(h - 2, 22) : Math.max(h - 2, 10), left, width,
               background: running ? 'var(--mantine-color-orange-1)' : e.billable ? 'var(--mantine-color-violet-1)' : 'var(--mantine-color-gray-2)',
               borderLeft: `3px solid var(--mantine-color-${running ? 'orange-6' : 'violet-5'})`,
-              borderRadius: 6, padding: h > 38 ? '4px 6px' : '3px 6px', overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
+              borderRadius: 6, padding: h > 38 ? '4px 6px' : h >= 18 ? '1px 6px' : 0, overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
               outline: hot ? '2px solid var(--mantine-color-violet-6)' : 'none', outlineOffset: 1,
               opacity: dim && !hot ? 0.55 : 1, zIndex: hot ? 3 : 1, transition: 'opacity .2s',
             }}>
-              <Text size="11px" fw={600} lh="16px" truncate title={`${e.desc}, ${clock(e.start)} to ${e.end === null ? 'now' : clock(e.end)}`}>{e.desc}</Text>
+              {(running || h >= 18) && <Text size="11px" fw={600} lh="16px" truncate title={`${e.desc}, ${clock(e.start)} to ${e.end === null ? 'now' : clock(e.end)}`}>{e.desc}</Text>}
               {h > 38 && (
                 <Text size="10px" c="dimmed" lh={1.3}>
                   {contPrev ? 'Continues from yesterday ' + clock(e.start) : clock(e.start)}{running ? (contPrev ? '' : ', still running') : ' to ' + clock(endOf(e, now))}
@@ -124,6 +124,7 @@ function Column({ record, day, now, issues, active, onPick }: {
 }
 
 export function Calendar(props: { record: Record; now: number; issues: Issue[]; active: Issue | null; onPick: (i: Issue) => void; focus: boolean }) {
+  H = props.focus ? 64 : 40;
   const ref = useRef<HTMLDivElement>(null);
   // In review, today only matters while yesterday's time still spills into it
   const spills = props.record.entries.some((e) => e.start < DAY && (e.end === null || e.end > DAY));
