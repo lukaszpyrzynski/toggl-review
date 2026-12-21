@@ -61,18 +61,20 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
       <ScrollArea style={{ flex: 1 }} px="md">
         <Stack gap="sm" pb="md">
           {running ? (
-            <Paper p="sm" radius="lg" style={{ background: fromYesterday ? 'var(--mantine-color-orange-0)' : 'var(--mantine-color-violet-0)', border: `1px solid var(--mantine-color-${fromYesterday ? 'orange-3' : 'violet-2'})` }}>
-              <Group justify="space-between" wrap="nowrap">
-                <div style={{ minWidth: 0 }}>
-                  <Text size="sm" fw={600} truncate>{running.desc}</Text>
+            <Paper p="md" radius="lg" style={{ background: fromYesterday ? 'var(--mantine-color-orange-0)' : 'var(--mantine-color-violet-0)', border: `1px solid var(--mantine-color-${fromYesterday ? 'orange-3' : 'violet-2'})` }}>
+              <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+                <Stack gap={2} style={{ minWidth: 0 }}>
+                  <Text fz={26} fw={700} lh={1.1} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
+                  <Text size="sm" fw={600} truncate mt={4}>{running.desc}</Text>
                   <Text size="xs" c="dimmed" truncate>{PROJECT} · {CLIENT}</Text>
-                  <Text size="sm" fw={700} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'} mt={2}>{hms(now - running.start)}</Text>
-                  {fromYesterday && <Text size="11px" c="orange.8">Since yesterday {clock(running.start)}{running.source === 'phone' ? ' on this phone' : ''}</Text>}
-                </div>
-                <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'} onClick={() => (fromYesterday ? setSheet(true) : actions.stopRunningNow(now))}>
-                  <IconPlayerStopFilled size={16} />
+                </Stack>
+                <ActionIcon size={44} radius="xl" color={fromYesterday ? 'orange' : 'red'} aria-label="Stop timer" onClick={() => (fromYesterday ? setSheet(true) : actions.stopRunningNow(now))}>
+                  <IconPlayerStopFilled size={18} />
                 </ActionIcon>
               </Group>
+              {fromYesterday && (
+                <Text size="xs" fw={600} c="orange.8" mt="sm">Started yesterday at {clock(running.start)}{running.source === 'phone' ? ' on this phone' : ''}</Text>
+              )}
             </Paper>
           ) : (
             <Paper p="sm" radius="lg" withBorder>
@@ -93,17 +95,17 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
             </Paper>
           )}
           {timerIssue && timerIssue.kind === 'timer' && (
-            <Paper p="sm" radius="lg" style={{ background: 'var(--mantine-color-orange-0)' }}>
-              <Text size="sm" fw={600}>This timer kept running overnight</Text>
-              <Text size="xs" c="dimmed" mt={2}>It started at {clock(timerIssue.entry.start)} yesterday. Your plan ended at {clock(planEnd)}.</Text>
-              <Button size="xs" color="orange" mt="xs" fullWidth onClick={() => setSheet(true)}>Choose when you stopped</Button>
-              <Text size="11px" c="dimmed" mt={6}>The rest of yesterday can be reviewed on the web.</Text>
+            <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
+              <Text size="sm" fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
+              <Text size="sm" mt={4}>Your timer kept running overnight. Your plan ended at {clock(planEnd)}.</Text>
+              <Button size="sm" color="orange" mt="sm" fullWidth onClick={() => setSheet(true)}>Choose when you stopped</Button>
+              <Text size="xs" c="dimmed" mt="sm">{issues.length > 1 ? `${issues.length - 1} more ${issues.length - 1 === 1 ? 'thing' : 'things'} to check on the web before you bill.` : 'That’s the only thing to fix.'}</Text>
             </Paper>
           )}
           {!timerIssue && issues.length > 0 && (
-            <Paper p="sm" radius="lg" style={{ background: 'var(--mantine-color-orange-0)' }}>
-              <Text size="sm" fw={600}>Yesterday isn’t ready to bill yet</Text>
-              <Text size="xs" c="dimmed" mt={2}>{issues.length === 1 ? 'One thing still needs' : `${issues.length} things still need`} a look. Review them on the web before you bill this day.</Text>
+            <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
+              <Text size="sm" fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
+              <Text size="sm" mt={4}>{issues.length === 1 ? 'One thing still needs' : `${issues.length} things still need`} a look. Review them on the web before you bill this day.</Text>
             </Paper>
           )}
           {reviewed && (

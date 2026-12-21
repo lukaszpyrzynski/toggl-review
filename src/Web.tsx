@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Badge, Box, Button, Group, NavLink, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Badge, Box, Button, Group, NavLink, Paper, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import { IconCalendar, IconChartBar, IconClock, IconFolder, IconPlayerPlayFilled, IconPlayerStopFilled, IconUsers } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Calendar } from './Calendar';
@@ -56,14 +56,17 @@ export function Web(p: {
           )}
         </Group>
         {!p.reviewOpen && issues.length > 0 && (
-          <Alert color="orange" variant="light" m="md" mb={0} radius="md" title="Yesterday doesn’t add up yet">
-            <Group justify="space-between" wrap="nowrap" align="center">
-              <Text size="sm">
-                It shows {hm(sunday)} for Northwind against {hm(planned)} planned. {issues.length === 1 ? 'One thing needs' : `${issues.length} things need`} a look before you bill it.
-              </Text>
+          <Paper m="md" mb={0} px="lg" py="md" radius="md" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
+            <Group justify="space-between" align="center" wrap="nowrap" gap="lg">
+              <Stack gap={4} style={{ minWidth: 0 }}>
+                <Text fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
+                <Text size="sm" c="dark.5">
+                  It shows {hm(sunday)} for Northwind against {hm(planned)} planned. {issues.length === 1 ? 'One thing needs' : `${issues.length} things need`} a look before you bill it.
+                </Text>
+              </Stack>
               <Button color="orange" onClick={() => p.openReview()} style={{ flexShrink: 0 }}>Review yesterday</Button>
             </Group>
-          </Alert>
+          </Paper>
         )}
         {!p.reviewOpen && issues.length === 0 && record.log.length > 0 && (
           <Alert color="teal" variant="light" m="md" mb={0} radius="md">
