@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Box, Button, Divider, Group, Paper, ScrollArea, Stack, Switch, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Box, Button, Divider, Group, Paper, ScrollArea, Stack, Switch, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { TimeInput } from '@mantine/dates';
 import { IconArrowBackUp, IconCheck, IconCircleCheckFilled, IconX } from '@tabler/icons-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -11,11 +11,13 @@ function Option({ children, hint, suggested, onClick }: { children: ReactNode; h
       borderRadius: 8, border: `1px solid var(--mantine-color-${suggested ? 'violet-4' : 'gray-3'})`,
       background: suggested ? 'var(--mantine-color-violet-0)' : 'white', width: '100%',
     }}>
-      <Group justify="space-between" wrap="nowrap" gap="xs">
-        <Text size="sm" fw={suggested ? 600 : 500} c={suggested ? 'violet.8' : 'dark'}>{children}</Text>
-        {suggested && <Badge size="xs" variant="light" color="violet" style={{ flexShrink: 0 }}>Suggested</Badge>}
-      </Group>
-      {hint && <Text size="xs" c="dimmed" mt={2}>{hint}</Text>}
+      <Text size="sm" fw={suggested ? 600 : 500} c={suggested ? 'violet.8' : 'dark'}>{children}</Text>
+      {(hint || suggested) && (
+        <Text size="xs" c="dimmed" mt={2}>
+          {suggested && <Text span inherit fw={600} c="violet.7">Suggested. </Text>}
+          {hint}
+        </Text>
+      )}
     </UnstyledButton>
   );
 }
@@ -126,7 +128,7 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
           <Text fz={28} fw={700} style={{ transition: 'color .3s', color: pulse ? 'var(--mantine-color-violet-6)' : undefined }}>{hm(total)}</Text>
           <Text fw={600} c="dimmed">{money(total)}</Text>
         </Group>
-        {Math.round(before) !== Math.round(total) && <Text size="xs" c="dimmed">It showed {hm(before)} ({money(before)}) this morning</Text>}
+        <Text size="xs" c="dimmed">{Math.round(before) !== Math.round(total) ? `It showed ${hm(before)} (${money(before)}) this morning` : `Against ${hm(record.plans.reduce((x, p) => x + p.end - p.start, 0))} planned`}</Text>
       </Box>
       <ScrollArea style={{ flex: 1 }}>
         {done ? (
@@ -154,10 +156,10 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
           </Stack>
         ) : (
           <Stack p="md" gap="sm">
-            <Text size="xs" c="dimmed">{record.log.length} of {record.log.length + issues.length} sorted. Biggest first.</Text>
+            <Text size="sm" c="dimmed">{record.log.length ? `${record.log.length} of ${record.log.length + issues.length} done` : `${issues.length} things to check, the biggest first`}</Text>
             {record.log.map((l, i) => (
-              <Group key={'d' + i} gap={8} wrap="nowrap" px="sm">
-                <IconCircleCheckFilled size={16} color="var(--mantine-color-teal-6)" style={{ flexShrink: 0 }} />
+              <Group key={'d' + i} gap={10} wrap="nowrap" align="flex-start" px={4}>
+                <IconCircleCheckFilled size={16} color="var(--mantine-color-teal-6)" style={{ flexShrink: 0, marginTop: 2 }} />
                 <Text size="sm" c="dimmed">{l}</Text>
               </Group>
             ))}
@@ -169,9 +171,9 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
                   {i.kind === 'overlap' && <OverlapIssue issue={i} actions={actions} />}
                 </Paper>
               ) : (
-                <UnstyledButton key={i.key} onClick={() => setActive(i.key)} px="sm" py={6} style={{ borderRadius: 6 }}>
-                  <Group gap={8} wrap="nowrap">
-                    <Box w={10} h={10} style={{ borderRadius: 5, border: '2px solid var(--mantine-color-orange-5)', flexShrink: 0 }} />
+                <UnstyledButton key={i.key} onClick={() => setActive(i.key)} px={4} py={4} style={{ borderRadius: 6 }}>
+                  <Group gap={10} wrap="nowrap">
+                    <Box w={16} h={16} style={{ borderRadius: 8, border: '2px solid var(--mantine-color-orange-5)', flexShrink: 0 }} />
                     <Text size="sm">{titleOf(i)}</Text>
                   </Group>
                 </UnstyledButton>

@@ -10,7 +10,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
 }) {
   const [sheet, setSheet] = useState(false);
   const [custom, setCustom] = useState('');
-  const [done, setDone] = useState<{ msg: string; id: string; t: number; label: string } | null>(null);
+  const [done, setDone] = useState<{ title: string; body: string; id: string; t: number; label: string } | null>(null);
   const issues = findIssues(record, now);
   const running = record.entries.find((e) => e.end === null);
   const fromYesterday = running && running.start < DAY;
@@ -25,9 +25,9 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
     onStopFromPhone(running.id, t, label);
     setSheet(false);
     setCustom('');
-    setDone({ id: running.id, t, label, msg: Math.round(x.yesterday) === Math.round(sundayNow)
-      ? `Stopped at ${whenLabel(t)}. The whole overnight run stays on your record, ${hm(x.today)} of it today.`
-      : `Stopped at ${whenLabel(t)}. Yesterday went from ${hm(sundayNow)} to ${hm(x.yesterday)}.` });
+    setDone({ id: running.id, t, label, title: `Timer stopped at ${whenLabel(t)}`, body: Math.round(x.yesterday) === Math.round(sundayNow)
+      ? `The whole overnight run stays on your record, ${hm(x.today)} of it today.`
+      : `Yesterday went from ${hm(sundayNow)} to ${hm(x.yesterday)}.` });
   };
   const hintFor = (t: number) => {
     if (!running) return '';
@@ -86,11 +86,12 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
           )}
 
           {done && (
-            <Paper p="sm" radius="lg" style={{ background: 'var(--mantine-color-violet-0)' }}>
-              <Text size="sm" fw={600}>{done.msg}</Text>
-              <Group gap="xs" mt={6}>
-                {canUndoDone && <Button size="xs" variant="white" onClick={() => { actions.reopenTimer(done.id, done.label); setDone(null); }}>Undo</Button>}
-                <Button size="xs" variant="subtle" color="gray" onClick={() => setDone(null)}>OK</Button>
+            <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-violet-0)', border: '1px solid var(--mantine-color-violet-2)' }}>
+              <Text size="sm" fw={700} c="violet.9">{done.title}</Text>
+              <Text size="sm" mt={4}>{done.body}</Text>
+              <Group gap="xs" mt="sm">
+                {canUndoDone && <Button size="xs" variant="default" onClick={() => { actions.reopenTimer(done.id, done.label); setDone(null); }}>Undo</Button>}
+                <Button size="xs" variant="subtle" color="gray" onClick={() => setDone(null)}>Dismiss</Button>
               </Group>
             </Paper>
           )}
@@ -109,12 +110,9 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
             </Paper>
           )}
           {reviewed && (
-            <Paper p="sm" radius="lg" style={{ background: 'var(--mantine-color-teal-0)' }}>
-              <Group gap={8} wrap="nowrap">
-                <IconCircleCheckFilled size={18} color="var(--mantine-color-teal-6)" />
-                <Text size="sm" fw={600}>Yesterday was reviewed on your laptop</Text>
-              </Group>
-              <Text size="xs" c="dimmed" mt={2}>{hm(dayTotal(record, 0, now))} ready to bill for Northwind.</Text>
+            <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-teal-0)', border: '1px solid var(--mantine-color-teal-2)' }}>
+              <Text size="sm" fw={700} c="teal.9">Yesterday is ready to bill</Text>
+              <Text size="sm" mt={4}>Reviewed on the web. {hm(dayTotal(record, 0, now))} for Northwind Studio.</Text>
             </Paper>
           )}
 

@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Badge, Box, Button, Group, NavLink, Paper, Stack, Text, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Box, Button, Group, NavLink, Paper, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import { IconCalendar, IconChartBar, IconClock, IconFolder, IconPlayerPlayFilled, IconPlayerStopFilled, IconUsers } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Calendar } from './Calendar';
@@ -69,9 +69,12 @@ export function Web(p: {
           </Paper>
         )}
         {!p.reviewOpen && issues.length === 0 && record.log.length > 0 && (
-          <Alert color="teal" variant="light" m="md" mb={0} radius="md">
-            <Text size="sm">Yesterday is reviewed. {hm(sunday)} is ready to bill, the same on your phone.</Text>
-          </Alert>
+          <Paper m="md" mb={0} px="lg" py="md" radius="md" style={{ background: 'var(--mantine-color-teal-0)', border: '1px solid var(--mantine-color-teal-2)' }}>
+            <Stack gap={4}>
+              <Text fw={700} c="teal.9">Yesterday is ready to bill</Text>
+              <Text size="sm" c="dark.5">{hm(sunday)} for Northwind Studio. Your phone shows the same record.</Text>
+            </Stack>
+          </Paper>
         )}
         <Box style={{ flex: 1, display: 'flex', minHeight: 0 }}>
           <Calendar record={record} now={now} issues={issues} active={p.reviewOpen ? p.active : null} onPick={(i) => p.openReview(i.key)} focus={p.reviewOpen} />

@@ -51,7 +51,7 @@ function Column({ record, day, now, issues, active, onPick }: {
       <Group h={52} px="sm" justify="space-between" wrap="nowrap" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'white', borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
         <Group gap={6} wrap="nowrap">
           <Text fw={600} size="sm">{label}</Text>
-          {day === 0 && record.reviewed && <IconCircleCheckFilled size={16} color="var(--mantine-color-teal-6)" />}
+          {day === 0 && issues.length === 0 && record.log.length > 0 && <IconCircleCheckFilled size={16} color="var(--mantine-color-teal-6)" />}
         </Group>
         <Text size="sm" fw={600} c={day === 0 && issues.length ? 'orange.8' : 'dark'}>{total ? hm(total) : '0h 00m'}</Text>
       </Group>
@@ -94,12 +94,12 @@ function Column({ record, day, now, issues, active, onPick }: {
               position: 'absolute', top: y(s, day) + 1, height: Math.max(h - 2, 14), left, width,
               background: running ? 'var(--mantine-color-orange-1)' : e.billable ? 'var(--mantine-color-violet-1)' : 'var(--mantine-color-gray-2)',
               borderLeft: `3px solid var(--mantine-color-${running ? 'orange-6' : 'violet-5'})`,
-              borderRadius: 6, padding: h > 30 ? '4px 6px' : '1px 6px', overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
+              borderRadius: 6, padding: h > 38 ? '4px 6px' : '3px 6px', overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
               outline: hot ? '2px solid var(--mantine-color-violet-6)' : 'none', outlineOffset: 1,
               opacity: dim && !hot ? 0.55 : 1, zIndex: hot ? 3 : 1, transition: 'opacity .2s',
             }}>
               <Text size="11px" fw={600} lh={1.2} truncate title={`${e.desc}, ${clock(e.start)} to ${e.end === null ? 'now' : clock(e.end)}`}>{e.desc}</Text>
-              {h > 30 && (
+              {h > 38 && (
                 <Text size="10px" c="dimmed" lh={1.3}>
                   {contPrev ? 'Continues from yesterday ' + clock(e.start) : clock(e.start)}{running ? (contPrev ? '' : ', still running') : ' to ' + clock(endOf(e, now))}
                 </Text>
