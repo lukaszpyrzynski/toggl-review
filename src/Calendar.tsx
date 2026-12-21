@@ -84,10 +84,10 @@ function Column({ record, day, now, issues, active, onPick }: {
         {segs.map(({ e, s, en, col, cols }) => {
           const running = e.end === null;
           const hot = isActive((a) => (a.kind === 'timer' && a.entry.id === e.id) || (a.kind === 'overlap' && (a.a.id === e.id || a.b.id === e.id)));
-          const issueHere = issues.find((i) => (i.kind === 'timer' && i.entry.id === e.id));
+          const issueHere = issues.find((i) => (i.kind === 'timer' && i.entry.id === e.id) || (i.kind === 'overlap' && (i.a.id === e.id || i.b.id === e.id)));
           const contPrev = e.start < day * DAY;
-          const left = `calc(42% + ${col} * (58% - 6px) / ${cols})`;
-          const width = `calc((58% - 6px) / ${cols} - 3px)`;
+          const left = `calc(42% + ${col} * (58% - 10px) / ${cols})`;
+          const width = `calc((58% - 10px) / ${cols} - 3px)`;
           const h = y(en, day) - y(s, day);
           return (
             <Box key={e.id + day} onClick={() => issueHere && onPick(issueHere)} style={{
@@ -108,10 +108,9 @@ function Column({ record, day, now, issues, active, onPick }: {
           );
         })}
         {day === 0 && issues.filter((i) => i.kind === 'overlap').map((o) => o.kind === 'overlap' && (
-          <Box key={o.key} onClick={() => onPick(o)} style={{
-            position: 'absolute', top: y(o.start, 0), height: y(o.end, 0) - y(o.start, 0), left: '42%', right: 6, zIndex: 4, cursor: 'pointer',
-            background: 'repeating-linear-gradient(45deg, rgba(253,126,20,.35) 0 4px, transparent 4px 8px)', borderRadius: 4,
-            outline: isActive((a) => a.key === o.key) ? '2px solid var(--mantine-color-violet-6)' : '1px solid var(--mantine-color-orange-5)',
+          <Box key={o.key} onClick={() => onPick(o)} title={`Overlap ${clock(o.start)} to ${clock(o.end)}`} style={{
+            position: 'absolute', top: y(o.start, 0), height: Math.max(y(o.end, 0) - y(o.start, 0), 8), right: 0, width: 5, zIndex: 4, cursor: 'pointer',
+            background: `var(--mantine-color-${isActive((a) => a.key === o.key) ? 'violet-6' : 'orange-6'})`, borderRadius: 3,
           }} />
         ))}
         {day === 1 && (

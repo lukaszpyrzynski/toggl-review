@@ -2,15 +2,15 @@ import { ActionIcon, Box, Button, Group, Loader, Paper, ScrollArea, Stack, Text,
 import { TimeInput } from '@mantine/dates';
 import { useState } from 'react';
 import { IconCalendar, IconChartBar, IconCircleCheckFilled, IconClock, IconListCheck, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react';
-import { clock, CLIENT, DAY, dayOf, dayTotal, dur, findIssues, hm, hms, PROJECT, type Record } from './model';
+import { clock, CLIENT, DAY, dayTotal, findIssues, hm, hms, parseStop, PROJECT, totalsIf, whenLabel, type Record } from './model';
 import type { Actions } from './store';
 
-export function Phone({ record, now, syncing, actions, onStopFromPhone, undo }: {
-  record: Record; now: number; syncing: boolean; actions: Actions; onStopFromPhone: (id: string, t: number) => void; undo: () => void;
+export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
+  record: Record; now: number; syncing: boolean; actions: Actions; onStopFromPhone: (id: string, t: number, label: string) => void;
 }) {
   const [sheet, setSheet] = useState(false);
   const [custom, setCustom] = useState('');
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ msg: string; id: string; t: number; label: string } | null>(null);
   const issues = findIssues(record, now);
   const running = record.entries.find((e) => e.end === null);
   const fromYesterday = running && running.start < DAY;
@@ -20,15 +20,31 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone, undo }: 
   const sundayNow = dayTotal(record, 0, now);
   const stopAt = (t: number) => {
     if (!running) return;
-    const after = sundayNow - (now - running.start) + (t - running.start);
-    onStopFromPhone(running.id, t);
+    const x = totalsIf(record, running.id, t, now);
+    const label = `Stopped the timer at ${whenLabel(t)} from your phone`;
+    onStopFromPhone(running.id, t, label);
     setSheet(false);
     setCustom('');
-    setDone(`Stopped at ${clock(t)}. Yesterday went from ${hm(sundayNow)} to ${hm(after)}.`);
+    setDone({ id: running.id, t, label, msg: Math.round(x.yesterday) === Math.round(sundayNow)
+      ? `Stopped at ${whenLabel(t)}. The whole overnight run stays on your record, ${hm(x.today)} of it today.`
+      : `Stopped at ${whenLabel(t)}. Yesterday went from ${hm(sundayNow)} to ${hm(x.yesterday)}.` });
   };
-  const cm = (() => { const [h, m] = custom.split(':').map(Number); return h * 60 + m; })();
-  const customOk = !!running && Number.isFinite(cm) && cm > running.start && cm < DAY;
-  const days = [1, 0].map((d) => ({ d, items: record.entries.filter((e) => dayOf(e.start) === d && e.end !== null).sort((a, b) => b.start - a.start) }));
+  const hintFor = (t: number) => {
+    if (!running) return '';
+    const x = totalsIf(record, running.id, t, now);
+    return t >= DAY ? `Keeps the whole overnight run. Yesterday ${hm(x.yesterday)}, today ${hm(x.today)}.` : `Yesterday becomes ${hm(x.yesterday)}`;
+  };
+  const parsed = running ? parseStop(custom, running.start, now) : { t: NaN, ok: false };
+  const doneEntry = done && record.entries.find((e) => e.id === done.id);
+  const canUndoDone = !!doneEntry && doneEntry.end === done!.t;
+  // Each finished entry shows on every day it covers, with only that day's part
+  const days = [1, 0].map((d) => ({
+    d,
+    items: record.entries
+      .filter((e) => e.end !== null && e.start < (d + 1) * DAY && e.end > d * DAY)
+      .map((e) => ({ e, s: Math.max(e.start, d * DAY), en: Math.min(e.end!, (d + 1) * DAY) }))
+      .sort((a, b) => b.s - a.s),
+  }));
 
   return (
     <Box w={360} h={740} style={{ borderRadius: 44, border: '10px solid #111', background: 'white', overflow: 'hidden', position: 'relative', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 50px rgba(0,0,0,.18)', flexShrink: 0 }}>
@@ -51,7 +67,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone, undo }: 
                   <Text size="sm" fw={600} truncate>{running.desc}</Text>
                   <Text size="xs" c="dimmed" truncate>{PROJECT} · {CLIENT}</Text>
                   <Text size="sm" fw={700} ff="monospace" c={fromYesterday ? 'orange.8' : 'dark'} mt={2}>{hms(now - running.start)}</Text>
-                  {fromYesterday && <Text size="11px" c="orange.8">since yesterday {clock(running.start)}</Text>}
+                  {fromYesterday && <Text size="11px" c="orange.8">since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on this phone' : ''}</Text>}
                 </div>
                 <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'} onClick={() => (fromYesterday ? setSheet(true) : actions.stopRunningNow(now))}>
                   <IconPlayerStopFilled size={16} />
@@ -69,9 +85,9 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone, undo }: 
 
           {done && (
             <Paper p="sm" radius="lg" style={{ background: 'var(--mantine-color-violet-0)' }}>
-              <Text size="sm" fw={600}>{done}</Text>
+              <Text size="sm" fw={600}>{done.msg}</Text>
               <Group gap="xs" mt={6}>
-                <Button size="xs" variant="white" onClick={() => { undo(); setDone(null); }}>Undo</Button>
+                {canUndoDone && <Button size="xs" variant="white" onClick={() => { actions.reopenTimer(done.id, done.label); setDone(null); }}>Undo</Button>}
                 <Button size="xs" variant="subtle" color="gray" onClick={() => setDone(null)}>OK</Button>
               </Group>
             </Paper>
@@ -109,15 +125,15 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone, undo }: 
                 </Group>
                 <Text fw={700} size="sm" c={d === 0 && issues.length ? 'orange.8' : 'dark'}>{hm(dayTotal(record, d, now))}</Text>
               </Group>
-              {d === 1 && items.length === 0 && <Text size="xs" c="dimmed">Nothing finished yet today.</Text>}
-              {items.map((e) => (
-                <Paper key={e.id} p="sm" radius="md" withBorder>
+              {d === 1 && items.length === 0 && <Text size="xs" c="dimmed">{running && running.start < DAY ? 'Only the running timer so far.' : 'Nothing finished yet today.'}</Text>}
+              {items.map(({ e, s: from, en: to }) => (
+                <Paper key={e.id + d} p="sm" radius="md" withBorder>
                   <Group justify="space-between" wrap="nowrap">
                     <div style={{ minWidth: 0 }}>
                       <Text size="sm" fw={500} truncate>{e.desc}</Text>
-                      <Text size="xs" c="dimmed">{clock(e.start)} to {clock(e.end!)}{e.billable ? '' : ', not billable'}</Text>
+                      <Text size="xs" c="dimmed">{from > e.start ? 'From yesterday' : clock(from)} to {to < e.end! ? 'midnight' : clock(to)}{e.billable ? '' : ', not billable'}</Text>
                     </div>
-                    <Text size="sm" fw={600}>{hm(dur(e, now))}</Text>
+                    <Text size="sm" fw={600}>{hm(to - from)}</Text>
                   </Group>
                 </Paper>
               ))}
@@ -137,13 +153,14 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone, undo }: 
               ].map((o) => (
                 <UnstyledButton key={o.label} onClick={() => stopAt(o.t)} p="sm" style={{ borderRadius: 10, border: `1px solid var(--mantine-color-${o.s ? 'violet-4' : 'gray-3'})`, background: o.s ? 'var(--mantine-color-violet-0)' : 'white' }}>
                   <Text size="sm" fw={600} c={o.s ? 'violet.8' : 'dark'}>{o.label}</Text>
-                  <Text size="xs" c="dimmed">Yesterday becomes {hm(sundayNow - (now - running.start) + (o.t - running.start))}</Text>
+                  <Text size="xs" c="dimmed">{hintFor(o.t)}</Text>
                 </UnstyledButton>
               ))}
               <Group gap="xs" align="flex-end" wrap="nowrap">
                 <TimeInput label="At another time" value={custom} onChange={(e) => setCustom(e.currentTarget.value)} style={{ flex: 1 }} />
-                <Button disabled={!customOk} onClick={() => stopAt(cm)}>Stop</Button>
+                <Button disabled={!parsed.ok} onClick={() => stopAt(parsed.t)}>Stop</Button>
               </Group>
+              <Text size="11px" c="dimmed" mt={-4}>{parsed.ok ? hintFor(parsed.t) : `A time before ${clock(running.start)} counts as after midnight.`}</Text>
               <Button variant="subtle" color="gray" onClick={() => setSheet(false)}>Keep it running</Button>
             </Stack>
           </Paper>

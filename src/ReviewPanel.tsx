@@ -2,7 +2,7 @@ import { ActionIcon, Badge, Box, Button, Divider, Group, Paper, ScrollArea, Stac
 import { TimeInput } from '@mantine/dates';
 import { IconArrowBackUp, IconCheck, IconCircleCheckFilled, IconX } from '@tabler/icons-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { clock, dayTotal, dur, hm, money, PROJECT, type Issue, type Record } from './model';
+import { clock, DAY, dayTotal, hm, money, parseStop, PROJECT, totalsIf, whenLabel, type Issue, type Record } from './model';
 import type { Actions } from './store';
 
 function Option({ children, hint, suggested, onClick }: { children: ReactNode; hint?: string; suggested?: boolean; onClick: () => void }) {
@@ -20,24 +20,22 @@ function Option({ children, hint, suggested, onClick }: { children: ReactNode; h
   );
 }
 
-const toMin = (v: string) => {
-  const [h, m] = v.split(':').map(Number);
-  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
-};
-
 function TimerIssue({ issue, record, now, actions }: { issue: Extract<Issue, { kind: 'timer' }>; record: Record; now: number; actions: Actions }) {
   const e = issue.entry;
   const planEnd = Math.max(...record.plans.filter((p) => p.start <= e.start && p.end > e.start).map((p) => p.end), e.start + 30);
   const [custom, setCustom] = useState(false);
   const [val, setVal] = useState(clock(planEnd));
-  const t = toMin(val);
-  const valid = Number.isFinite(t) && t > e.start && t < 24 * 60;
-  const after = (end: number) => dayTotal(record, 0, now) - dur(e, now) + (end - e.start);
+  const { t, ok } = parseStop(val, e.start, now);
+  const hint = (end: number) => {
+    const x = totalsIf(record, e.id, end, now);
+    return end >= DAY ? `Yesterday becomes ${hm(x.yesterday)}, and ${hm(x.today)} lands on today` : `Yesterday goes down to ${hm(x.yesterday)}`;
+  };
+  const from = e.source === 'phone' ? ' on your phone' : '';
   return (
     <Stack gap="sm">
       <Text fw={600}>Your timer kept running overnight</Text>
-      <Text size="sm" c="dimmed">{e.desc} started at {clock(e.start)} yesterday and it’s still running. When did you actually stop?</Text>
-      <Option suggested hint={`Sunday goes down to ${hm(after(planEnd))}`} onClick={() => actions.stopTimerAt(e.id, planEnd, `Stopped ${e.desc} at ${clock(planEnd)}`)}>
+      <Text size="sm" c="dimmed">{e.desc} started{from} at {clock(e.start)} yesterday and it’s still running. When did you actually stop?</Text>
+      <Option suggested hint={hint(planEnd)} onClick={() => actions.stopTimerAt(e.id, planEnd, `Stopped ${e.desc} at ${clock(planEnd)}`)}>
         At {clock(planEnd)}, when your plan ended
       </Option>
       {!custom ? (
@@ -46,10 +44,11 @@ function TimerIssue({ issue, record, now, actions }: { issue: Extract<Issue, { k
         <Paper withBorder p="sm" radius="md">
           <Group align="flex-end" gap="xs" wrap="nowrap">
             <TimeInput label="Stopped at" value={val} onChange={(ev) => setVal(ev.currentTarget.value)} style={{ flex: 1 }} autoFocus
-              error={!valid && val ? `After ${clock(e.start)}, before midnight` : undefined} />
-            <Button disabled={!valid} onClick={() => actions.stopTimerAt(e.id, t, `Stopped ${e.desc} at ${clock(t)}`)}>Stop</Button>
+              error={!ok && val ? `Between ${clock(e.start)} yesterday and now` : undefined} />
+            <Button disabled={!ok} onClick={() => actions.stopTimerAt(e.id, t, `Stopped ${e.desc} at ${whenLabel(t)}`)}>Stop</Button>
           </Group>
-          {valid && <Text size="xs" c="dimmed" mt={6}>Sunday goes down to {hm(after(t))}</Text>}
+          {ok && <Text size="xs" c="dimmed" mt={6}>{hint(t)}</Text>}
+          <Text size="xs" c="dimmed" mt={4}>A time before {clock(e.start)} counts as after midnight.</Text>
         </Paper>
       )}
     </Stack>
@@ -67,7 +66,7 @@ function GapIssue({ issue, record, actions }: { issue: Extract<Issue, { kind: 'g
     <Stack gap="sm">
       <Text fw={600}>{hm(len).replace(' 00m', '')} with nothing logged</Text>
       <Text size="sm" c="dimmed">You planned {plan?.title ?? 'work'} from {range}, but there’s no log for it. What happened?</Text>
-      <Option suggested hint={`Adds ${hm(len)} to Sunday, billable`} onClick={() => actions.logGap(issue.start, issue.end, plan?.title ?? PROJECT, true, `Logged ${range} as ${plan?.title ?? 'planned'}`)}>
+      <Option suggested hint={`Adds ${hm(len)} to yesterday, billable`} onClick={() => actions.logGap(issue.start, issue.end, plan?.title ?? PROJECT, true, `Logged ${range} as ${plan?.title ?? 'planned'}`)}>
         I worked on it as planned
       </Option>
       <Option hint="Nothing gets added" onClick={() => actions.dismissGap(issue.key, `Marked ${range} as not working`)}>I wasn’t working</Option>
@@ -93,7 +92,7 @@ function OverlapIssue({ issue, actions }: { issue: Extract<Issue, { kind: 'overl
     <Stack gap="sm">
       <Text fw={600}>Two logs overlap by {len} minutes</Text>
       <Text size="sm" c="dimmed">{a.desc} and {b.desc} both cover {clock(issue.start)} to {clock(issue.end)}, so those minutes are counted twice.</Text>
-      <Option suggested hint={`${b.desc} keeps those ${len} minutes`} onClick={() => actions.trimOverlap(a.id, b.id, 'endFirst', `Ended ${a.desc} at ${clock(b.start)}`)}>
+      <Option hint={`${b.desc} keeps those ${len} minutes`} onClick={() => actions.trimOverlap(a.id, b.id, 'endFirst', `Ended ${a.desc} at ${clock(b.start)}`)}>
         End {a.desc} at {clock(b.start)}
       </Option>
       <Option hint={`${a.desc} keeps those ${len} minutes`} onClick={() => actions.trimOverlap(a.id, b.id, 'startSecond', `Started ${b.desc} at ${clock(a.end!)}`)}>
@@ -104,7 +103,7 @@ function OverlapIssue({ issue, actions }: { issue: Extract<Issue, { kind: 'overl
 }
 
 const titleOf = (i: Issue) =>
-  i.kind === 'timer' ? 'Timer left running' : i.kind === 'gap' ? `${clock(i.start)} to ${clock(i.end)} not logged` : `Logs overlap by ${i.end - i.start} min`;
+  i.kind === 'timer' ? 'Timer left running overnight' : i.kind === 'gap' ? `${clock(i.start)} to ${clock(i.end)} not logged` : `Logs overlap by ${i.end - i.start} min`;
 
 export function ReviewPanel({ record, before, now, issues, active, setActive, actions, onClose, undo, canUndo, onUndoAll, onStartToday }: {
   record: Record; before: number; now: number; issues: Issue[]; active: Issue | null; setActive: (k: string) => void;
@@ -118,23 +117,23 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
   return (
     <Paper w={360} radius={0} style={{ borderLeft: '1px solid var(--mantine-color-gray-3)', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
       <Group justify="space-between" px="md" h={52} style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
-        <Text fw={700}>Review Sunday</Text>
+        <div><Text fw={700} lh={1.2}>Review yesterday</Text><Text size="xs" c="dimmed">Sunday 20 December</Text></div>
         <ActionIcon variant="subtle" color="gray" onClick={onClose} aria-label="Close"><IconX size={18} /></ActionIcon>
       </Group>
       <Box px="md" py="md" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)', background: done ? 'var(--mantine-color-teal-0)' : 'var(--mantine-color-gray-0)' }}>
-        <Text size="xs" c="dimmed">Billable on Sunday</Text>
+        <Text size="xs" c="dimmed">Billable yesterday</Text>
         <Group gap="xs" align="baseline">
           <Text fz={28} fw={700} style={{ transition: 'color .3s', color: pulse ? 'var(--mantine-color-violet-6)' : undefined }}>{hm(total)}</Text>
           <Text fw={600} c="dimmed">{money(total)}</Text>
         </Group>
-        {Math.round(before) !== Math.round(total) && <Text size="xs" c="dimmed">It showed {hm(before)} ({money(before)}) before this review</Text>}
+        {Math.round(before) !== Math.round(total) && <Text size="xs" c="dimmed">It showed {hm(before)} ({money(before)}) this morning</Text>}
       </Box>
       <ScrollArea style={{ flex: 1 }}>
         {done ? (
           <Stack p="md" gap="md">
             <ThemeIcon size={44} radius="xl" color="teal"><IconCheck /></ThemeIcon>
             <div>
-              <Text fw={700} fz="lg">Sunday is ready to bill</Text>
+              <Text fw={700} fz="lg">Yesterday is ready to bill</Text>
               <Text size="sm" c="dimmed" mt={4}>{hm(total)} for Northwind Studio at $60 an hour. Your phone shows the same record.</Text>
             </div>
             <Stack gap={6}>

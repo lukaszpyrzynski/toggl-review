@@ -5,7 +5,7 @@ export const PROJECT = 'Website redesign';
 export const CLIENT = 'Northwind Studio';
 export const MORNING = DAY + 9 * 60 + 12; // Monday 09:12, when the freelancer opens the laptop
 
-export type Entry = { id: string; desc: string; start: number; end: number | null; billable: boolean };
+export type Entry = { id: string; desc: string; start: number; end: number | null; billable: boolean; source?: 'phone' | 'web' };
 export type Plan = { id: string; title: string; start: number; end: number };
 
 export type Record = {
@@ -24,7 +24,7 @@ export const initialRecord = (): Record => ({
   entries: [
     { id: 'e1', desc: 'Homepage wireframes', start: 13 * 60, end: 14 * 60 + 10, billable: true },
     { id: 'e2', desc: 'Client call prep', start: 13 * 60 + 50, end: 14 * 60 + 30, billable: true },
-    { id: 'e3', desc: 'Call with Northwind', start: 16 * 60 + 30, end: null, billable: true },
+    { id: 'e3', desc: 'Call with Northwind', start: 16 * 60 + 30, end: null, billable: true, source: 'phone' },
   ],
   dismissedGaps: [],
   reviewed: false,
@@ -35,12 +35,29 @@ export const endOf = (e: Entry, now: number) => e.end ?? now;
 export const dur = (e: Entry, now: number) => Math.max(0, endOf(e, now) - e.start);
 export const dayOf = (t: number) => Math.floor(t / DAY);
 
-// One rule for every view: an entry counts toward the day it started on.
+// One rule for every view: time counts on the day it actually passed.
 export function dayTotal(r: Record, day: number, now: number, billableOnly = true) {
+  const lo = day * DAY, hi = lo + DAY;
   return r.entries
-    .filter((e) => dayOf(e.start) === day && (!billableOnly || e.billable))
-    .reduce((s, e) => s + dur(e, now), 0);
+    .filter((e) => !billableOnly || e.billable)
+    .reduce((s, e) => s + Math.max(0, Math.min(endOf(e, now), hi) - Math.max(e.start, lo)), 0);
 }
+
+// What yesterday and today would show if this entry ended at t
+export function totalsIf(r: Record, id: string, t: number, now: number) {
+  const copy: Record = { ...r, entries: r.entries.map((e) => (e.id === id ? { ...e, end: t } : e)) };
+  return { yesterday: dayTotal(copy, 0, now), today: dayTotal(copy, 1, now) };
+}
+
+// A time typed as HH:MM after a start on Sunday. Earlier than the start means after midnight.
+export function parseStop(val: string, start: number, now: number) {
+  const [h, m] = val.split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return { t: NaN, ok: false };
+  let t = h * 60 + m;
+  if (t <= start) t += DAY;
+  return { t, ok: t > start && t <= now };
+}
+export const whenLabel = (t: number) => (t >= DAY ? `${clock(t)} today` : clock(t));
 
 export type Issue =
   | { kind: 'timer'; key: string; entry: Entry }

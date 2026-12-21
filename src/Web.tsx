@@ -1,5 +1,6 @@
 import { ActionIcon, Alert, Badge, Box, Button, Group, NavLink, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import { IconCalendar, IconChartBar, IconClock, IconFolder, IconPlayerPlayFilled, IconPlayerStopFilled, IconUsers } from '@tabler/icons-react';
+import { useState } from 'react';
 import { Calendar } from './Calendar';
 import { clock, CLIENT, DAY, dayTotal, hm, hms, PROJECT, type Issue, type Record } from './model';
 import { ReviewPanel } from './ReviewPanel';
@@ -14,6 +15,8 @@ export function Web(p: {
   const fromYesterday = running && running.start < DAY;
   const sunday = dayTotal(record, 0, now);
   const planned = record.plans.reduce((s, x) => s + x.end - x.start, 0);
+  const [draft, setDraft] = useState('');
+  const start = () => { p.actions.startTimer(now, draft); setDraft(''); };
 
   return (
     <Box style={{ display: 'flex', height: '100%', background: 'white' }}>
@@ -33,7 +36,7 @@ export function Web(p: {
               <Badge variant="light" color="violet">{PROJECT} · {CLIENT}</Badge>
               <Stack gap={0} align="flex-end">
                 <Text fw={700} ff="monospace" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
-                {fromYesterday && <Text size="11px" c="orange.8" fw={500}>since yesterday {clock(running.start)}</Text>}
+                {fromYesterday && <Text size="11px" c="orange.8" fw={500}>since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on your phone' : ''}</Text>}
               </Stack>
               <Tooltip label={fromYesterday ? 'This timer started yesterday. Choose when you stopped.' : 'Stop timer'}>
                 <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'}
@@ -44,9 +47,9 @@ export function Web(p: {
             </>
           ) : (
             <>
-              <TextInput placeholder="What are you working on?" variant="unstyled" style={{ flex: 1 }} />
+              <TextInput placeholder="What are you working on?" variant="unstyled" style={{ flex: 1 }} value={draft} onChange={(e) => setDraft(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && start()} />
               <Text fw={700} ff="monospace" c="dimmed">0:00:00</Text>
-              <ActionIcon size={40} radius="xl" color="violet" onClick={() => p.actions.startTimer(now)}><IconPlayerPlayFilled size={18} /></ActionIcon>
+              <ActionIcon size={40} radius="xl" color="violet" onClick={start} aria-label="Start timer"><IconPlayerPlayFilled size={18} /></ActionIcon>
             </>
           )}
         </Group>
@@ -54,7 +57,7 @@ export function Web(p: {
           <Alert color="orange" variant="light" m="md" mb={0} radius="md" title="Yesterday doesn’t add up yet">
             <Group justify="space-between" wrap="nowrap" align="center">
               <Text size="sm">
-                Sunday shows {hm(sunday)} for Northwind against {hm(planned)} planned. {issues.length === 1 ? 'One thing needs' : `${issues.length} things need`} a look before you bill it.
+                It shows {hm(sunday)} for Northwind against {hm(planned)} planned. {issues.length === 1 ? 'One thing needs' : `${issues.length} things need`} a look before you bill it.
               </Text>
               <Button color="orange" onClick={() => p.openReview()} style={{ flexShrink: 0 }}>Review yesterday</Button>
             </Group>
@@ -62,7 +65,7 @@ export function Web(p: {
         )}
         {!p.reviewOpen && issues.length === 0 && record.log.length > 0 && (
           <Alert color="teal" variant="light" m="md" mb={0} radius="md">
-            <Text size="sm">Sunday is reviewed. {hm(sunday)} is ready to bill, the same on your phone.</Text>
+            <Text size="sm">Yesterday is reviewed. {hm(sunday)} is ready to bill, the same on your phone.</Text>
           </Alert>
         )}
         <Box style={{ flex: 1, display: 'flex', minHeight: 0 }}>

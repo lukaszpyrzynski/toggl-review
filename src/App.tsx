@@ -1,7 +1,7 @@
 import { Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconRefresh } from '@tabler/icons-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { clock, dayTotal, findIssues, type Record } from './model';
+import { useEffect, useMemo, useState } from 'react';
+import { clock, dayTotal, findIssues, initialRecord, MORNING } from './model';
 import { Phone } from './Phone';
 import { makeActions, useNow, useRecord } from './store';
 import { Web } from './Web';
@@ -14,15 +14,11 @@ export default function App() {
 
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const startSnapshot = useRef<Record | null>(null);
-  const [before, setBefore] = useState(0);
+  // What yesterday showed when the freelancer opened the app this morning
+  const before = useMemo(() => dayTotal(initialRecord(), 0, MORNING), []);
   const active = issues.find((i) => i.key === activeKey) ?? issues[0] ?? null;
 
   const openReview = (key?: string) => {
-    if (!startSnapshot.current || record.log.length === 0) {
-      startSnapshot.current = structuredClone(record);
-      setBefore(dayTotal(record, 0, now));
-    }
     setActiveKey(key ?? null);
     setReviewOpen(true);
   };
@@ -37,7 +33,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [record]);
 
-  const doReset = () => { reset(); setReviewOpen(false); setActiveKey(null); startSnapshot.current = null; };
+  const doReset = () => { reset(); setReviewOpen(false); setActiveKey(null); };
 
   return (
     <Stack h="100vh" gap={0} style={{ background: 'var(--mantine-color-gray-1)' }}>
@@ -53,11 +49,11 @@ export default function App() {
           <Box style={{ height: 'calc(100% - 30px)' }}>
             <Web record={record} now={now} issues={issues} reviewOpen={reviewOpen} openReview={openReview} closeReview={() => setReviewOpen(false)}
               active={active} setActive={setActiveKey} actions={actions} before={before} undo={undo} canUndo={canUndo && record.log.length > 0}
-              undoAll={() => { if (startSnapshot.current) restore(startSnapshot.current); }} />
+              undoAll={() => restore(initialRecord())} />
           </Box>
         </Paper>
         <Phone record={phoneRecord} now={now} syncing={syncing} actions={actions}
-          onStopFromPhone={(id, t) => actions.stopTimerAt(id, t, `Stopped the timer at ${clock(t)} from your phone`)} undo={undo} />
+          onStopFromPhone={(id, t, label) => actions.stopTimerAt(id, t, label)} />
       </Group>
     </Stack>
   );
