@@ -57,7 +57,7 @@ export default function App() {
           </Box>
         </Paper>
         <Phone record={phoneRecord} now={now} syncing={syncing} actions={actions}
-          onStopFromPhone={(id, t) => actions.stopTimerAt(id, t, `Stopped the timer at ${clock(t)} from your phone`)} />
+          onStopFromPhone={(id, t) => actions.stopTimerAt(id, t, `Stopped the timer at ${clock(t)} from your phone`)} undo={undo} />
       </Group>
     </Stack>
   );
