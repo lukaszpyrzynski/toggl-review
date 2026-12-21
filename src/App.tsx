@@ -39,7 +39,10 @@ export default function App() {
     <Stack h="100vh" gap={0} style={{ background: 'var(--mantine-color-gray-1)' }}>
       <Group justify="space-between" px="xl" py="sm">
         <Text size="sm" c="dimmed">Monday 21 December, {clock(now)}. The freelancer opens the app on the laptop. The phone in their pocket reads the same record.</Text>
-        <Button size="xs" variant="default" leftSection={<IconRefresh size={14} />} onClick={doReset}>Start over</Button>
+        <Group gap="xs">
+          <Button size="xs" variant="subtle" color="gray" component="a" href="https://github.com/lukaszpyrzynski/toggl-review#readme" target="_blank" rel="noreferrer">About this prototype</Button>
+          <Button size="xs" variant="default" leftSection={<IconRefresh size={14} />} onClick={doReset}>Start over</Button>
+        </Group>
       </Group>
       <Group align="center" gap="xl" px="xl" pb="xl" wrap="nowrap" style={{ flex: 1, minHeight: 0 }}>
         <Paper radius="lg" shadow="md" style={{ flex: 1, height: '100%', overflow: 'hidden', minWidth: 900 }}>
