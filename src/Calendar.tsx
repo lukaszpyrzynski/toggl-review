@@ -60,20 +60,20 @@ function Column({ record, day, now, issues, active, onPick }: {
           <Box key={h} style={{ position: 'absolute', top: h * H, left: 0, right: 0, borderTop: '1px solid var(--mantine-color-gray-1)' }} />
         ))}
         <Text size="10px" c="dimmed" style={{ position: 'absolute', top: 4, left: 8 }}>Planned</Text>
-        <Text size="10px" c="dimmed" style={{ position: 'absolute', top: 4, left: '42%' }}>Logged</Text>
+        <Text size="10px" c="dimmed" style={{ position: 'absolute', top: 4, left: '33%' }}>Logged</Text>
         {plans.map((p) => (
           <Box key={p.id} style={{
-            position: 'absolute', top: y(p.start, day) + 1, height: y(p.end, day) - y(p.start, day) - 2, left: 6, width: 'calc(38% - 6px)',
+            position: 'absolute', top: y(p.start, day) + 1, height: y(p.end, day) - y(p.start, day) - 2, left: 6, width: 'calc(30% - 6px)',
             background: 'repeating-linear-gradient(135deg, var(--mantine-color-gray-1) 0 6px, var(--mantine-color-gray-0) 6px 12px)',
             border: '1px solid var(--mantine-color-gray-3)', borderRadius: 6, padding: 6, opacity: dim ? 0.6 : 1,
           }}>
-            <Text size="11px" fw={600} c="gray.7" lh={1.2}>{p.title}</Text>
-            <Text size="10px" c="gray.6">{clock(p.start)} to {clock(p.end)}</Text>
+            <Text size="11px" fw={600} c="gray.7" lh={1.2} truncate>{p.title}</Text>
+            <Text size="10px" c="gray.6" truncate>{clock(p.start)} to {clock(p.end)}</Text>
           </Box>
         ))}
         {day === 0 && issues.filter((i) => i.kind === 'gap').map((g) => g.kind === 'gap' && (
           <Box key={g.key} onClick={() => onPick(g)} style={{
-            position: 'absolute', top: y(g.start, 0) + 2, height: y(g.end, 0) - y(g.start, 0) - 4, left: '42%', right: 6, cursor: 'pointer',
+            position: 'absolute', top: y(g.start, 0) + 2, height: y(g.end, 0) - y(g.start, 0) - 4, left: '33%', right: 6, cursor: 'pointer',
             border: `${isActive((a) => a.key === g.key) ? 2 : 1.5}px dashed var(--mantine-color-${isActive((a) => a.key === g.key) ? 'violet-6' : 'orange-5'})`,
             borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
             background: isActive((a) => a.key === g.key) ? 'var(--mantine-color-violet-0)' : 'transparent',
@@ -86,20 +86,20 @@ function Column({ record, day, now, issues, active, onPick }: {
           const hot = isActive((a) => (a.kind === 'timer' && a.entry.id === e.id) || (a.kind === 'overlap' && (a.a.id === e.id || a.b.id === e.id)));
           const issueHere = issues.find((i) => (i.kind === 'timer' && i.entry.id === e.id) || (i.kind === 'overlap' && (i.a.id === e.id || i.b.id === e.id)));
           const contPrev = e.start < day * DAY;
-          const left = `calc(42% + ${col} * (58% - 10px) / ${cols})`;
-          const width = `calc((58% - 10px) / ${cols} - 3px)`;
+          const left = `calc(33% + ${col} * (67% - 10px) / ${cols})`;
+          const width = `calc((67% - 10px) / ${cols} - 3px)`;
           const h = y(en, day) - y(s, day);
           return (
             <Box key={e.id + day} onClick={() => issueHere && onPick(issueHere)} style={{
               position: 'absolute', top: y(s, day) + 1, height: Math.max(h - 2, 14), left, width,
               background: running ? 'var(--mantine-color-orange-1)' : e.billable ? 'var(--mantine-color-violet-1)' : 'var(--mantine-color-gray-2)',
               borderLeft: `3px solid var(--mantine-color-${running ? 'orange-6' : 'violet-5'})`,
-              borderRadius: 6, padding: '4px 6px', overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
+              borderRadius: 6, padding: h > 30 ? '4px 6px' : '1px 6px', overflow: 'hidden', cursor: issueHere ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', justifyContent: contPrev ? 'flex-end' : 'flex-start',
               outline: hot ? '2px solid var(--mantine-color-violet-6)' : 'none', outlineOffset: 1,
               opacity: dim && !hot ? 0.55 : 1, zIndex: hot ? 3 : 1, transition: 'opacity .2s',
             }}>
-              <Text size="11px" fw={600} lh={1.2} truncate>{e.desc}</Text>
-              {h > 26 && (
+              <Text size="11px" fw={600} lh={1.2} truncate title={`${e.desc}, ${clock(e.start)} to ${e.end === null ? 'now' : clock(e.end)}`}>{e.desc}</Text>
+              {h > 30 && (
                 <Text size="10px" c="dimmed" lh={1.3}>
                   {contPrev ? 'Continues from yesterday ' + clock(e.start) : clock(e.start)}{running ? (contPrev ? '' : ', still running') : ' to ' + clock(endOf(e, now))}
                 </Text>
@@ -123,11 +123,14 @@ function Column({ record, day, now, issues, active, onPick }: {
   );
 }
 
-export function Calendar(props: { record: Record; now: number; issues: Issue[]; active: Issue | null; onPick: (i: Issue) => void }) {
+export function Calendar(props: { record: Record; now: number; issues: Issue[]; active: Issue | null; onPick: (i: Issue) => void; focus: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // In review, today only matters while yesterday's time still spills into it
+  const spills = props.record.entries.some((e) => e.start < DAY && (e.end === null || e.end > DAY));
+  const showToday = !props.focus || spills;
   useEffect(() => {
-    ref.current?.scrollTo({ top: 7.5 * H });
-  }, []);
+    ref.current?.scrollTo({ top: (props.focus ? 11.5 : 7.5) * H, behavior: 'smooth' });
+  }, [props.focus]);
   return (
     <ScrollArea viewportRef={ref} style={{ flex: 1 }} type="auto">
       <Group gap={0} align="stretch" wrap="nowrap">
@@ -140,7 +143,7 @@ export function Calendar(props: { record: Record; now: number; issues: Issue[]; 
           </Box>
         </Box>
         <Column {...props} day={0} />
-        <Column {...props} day={1} />
+        {showToday && <Column {...props} day={1} />}
       </Group>
     </ScrollArea>
   );

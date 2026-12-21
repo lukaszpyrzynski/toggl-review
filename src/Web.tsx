@@ -33,10 +33,10 @@ export function Web(p: {
           {running ? (
             <>
               <Text fw={600} style={{ flex: 1 }} truncate>{running.desc}</Text>
-              <Badge variant="light" color="violet">{PROJECT} · {CLIENT}</Badge>
+              <Badge variant="light" color="violet" size="lg" radius="sm">{PROJECT} · {CLIENT}</Badge>
               <Stack gap={0} align="flex-end">
-                <Text fw={700} ff="monospace" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
-                {fromYesterday && <Text size="11px" c="orange.8" fw={500}>since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on your phone' : ''}</Text>}
+                <Text fw={700} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
+                {fromYesterday && <Text size="11px" c="orange.8" fw={500}>Since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on your phone' : ''}</Text>}
               </Stack>
               <Tooltip label={fromYesterday ? 'This timer started yesterday. Choose when you stopped.' : 'Stop timer'}>
                 <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'}
@@ -48,7 +48,7 @@ export function Web(p: {
           ) : (
             <>
               <TextInput placeholder="What are you working on?" variant="unstyled" style={{ flex: 1 }} value={draft} onChange={(e) => setDraft(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && start()} />
-              <Text fw={700} ff="monospace" c="dimmed">0:00:00</Text>
+              <Text fw={700} className="tnum" c="dimmed">0:00:00</Text>
               <ActionIcon size={40} radius="xl" color="violet" onClick={start} aria-label="Start timer"><IconPlayerPlayFilled size={18} /></ActionIcon>
             </>
           )}
@@ -69,7 +69,7 @@ export function Web(p: {
           </Alert>
         )}
         <Box style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-          <Calendar record={record} now={now} issues={issues} active={p.reviewOpen ? p.active : null} onPick={(i) => p.openReview(i.key)} />
+          <Calendar record={record} now={now} issues={issues} active={p.reviewOpen ? p.active : null} onPick={(i) => p.openReview(i.key)} focus={p.reviewOpen} />
           {p.reviewOpen && (
             <ReviewPanel record={record} before={p.before} now={now} issues={issues} active={p.active} setActive={p.setActive}
               actions={p.actions} onClose={p.closeReview} undo={p.undo} canUndo={p.canUndo} onUndoAll={p.undoAll}

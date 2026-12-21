@@ -41,8 +41,8 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
   const days = [1, 0].map((d) => ({
     d,
     items: record.entries
-      .filter((e) => e.end !== null && e.start < (d + 1) * DAY && e.end > d * DAY)
-      .map((e) => ({ e, s: Math.max(e.start, d * DAY), en: Math.min(e.end!, (d + 1) * DAY) }))
+      .filter((e) => e.start < (d + 1) * DAY && (e.end ?? now) > d * DAY && !(e.end === null && e.start >= DAY))
+      .map((e) => ({ e, s: Math.max(e.start, d * DAY), en: Math.min(e.end ?? now, (d + 1) * DAY) }))
       .sort((a, b) => b.s - a.s),
   }));
 
@@ -66,8 +66,8 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
                 <div style={{ minWidth: 0 }}>
                   <Text size="sm" fw={600} truncate>{running.desc}</Text>
                   <Text size="xs" c="dimmed" truncate>{PROJECT} · {CLIENT}</Text>
-                  <Text size="sm" fw={700} ff="monospace" c={fromYesterday ? 'orange.8' : 'dark'} mt={2}>{hms(now - running.start)}</Text>
-                  {fromYesterday && <Text size="11px" c="orange.8">since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on this phone' : ''}</Text>}
+                  <Text size="sm" fw={700} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'} mt={2}>{hms(now - running.start)}</Text>
+                  {fromYesterday && <Text size="11px" c="orange.8">Since yesterday {clock(running.start)}{running.source === 'phone' ? ' on this phone' : ''}</Text>}
                 </div>
                 <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'} onClick={() => (fromYesterday ? setSheet(true) : actions.stopRunningNow(now))}>
                   <IconPlayerStopFilled size={16} />
@@ -125,13 +125,13 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
                 </Group>
                 <Text fw={700} size="sm" c={d === 0 && issues.length ? 'orange.8' : 'dark'}>{hm(dayTotal(record, d, now))}</Text>
               </Group>
-              {d === 1 && items.length === 0 && <Text size="xs" c="dimmed">{running && running.start < DAY ? 'Only the running timer so far.' : 'Nothing finished yet today.'}</Text>}
+              {d === 1 && items.length === 0 && <Text size="xs" c="dimmed">Nothing finished yet today.</Text>}
               {items.map(({ e, s: from, en: to }) => (
-                <Paper key={e.id + d} p="sm" radius="md" withBorder>
+                <Paper key={e.id + d} p="sm" radius="md" withBorder style={e.end === null ? { borderColor: 'var(--mantine-color-orange-3)' } : undefined}>
                   <Group justify="space-between" wrap="nowrap">
                     <div style={{ minWidth: 0 }}>
                       <Text size="sm" fw={500} truncate>{e.desc}</Text>
-                      <Text size="xs" c="dimmed">{from > e.start ? 'From yesterday' : clock(from)} to {to < e.end! ? 'midnight' : clock(to)}{e.billable ? '' : ', not billable'}</Text>
+                      <Text size="xs" c="dimmed">{from > e.start ? 'From yesterday' : clock(from)} to {to < (e.end ?? now) ? 'midnight' : e.end === null ? 'now' : clock(to)}{e.end === null ? ', still running' : ''}{e.billable ? '' : ', not billable'}</Text>
                     </div>
                     <Text size="sm" fw={600}>{hm(to - from)}</Text>
                   </Group>
