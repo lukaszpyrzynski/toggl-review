@@ -51,6 +51,7 @@ export type Actions = {
   finishReview: () => void;
   startTimer: (now: number, desc?: string) => void;
   reopenTimer: (id: string, label: string) => void;
+  setRemind: (on: boolean) => void;
   stopRunningNow: (now: number) => void;
 };
 
@@ -92,6 +93,11 @@ export function makeActions(change: (fn: (r: Record) => Record) => void): Action
     startTimer: (now, desc) =>
       change((r) => {
         r.entries.push({ id: 'today' + Math.round(now), desc: desc?.trim() || 'Northwind design', start: now, end: null, billable: true, source: 'web' });
+        return r;
+      }),
+    setRemind: (on) =>
+      change((r) => {
+        r.remindPastPlan = on;
         return r;
       }),
     // Targeted undo for one stop, so it never reverts someone else's later change

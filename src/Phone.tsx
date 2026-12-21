@@ -1,8 +1,8 @@
 import { ActionIcon, Box, Button, Group, Loader, Paper, ScrollArea, Stack, Text, UnstyledButton } from '@mantine/core';
 import { TimeInput } from '@mantine/dates';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconCalendar, IconChartBar, IconCircleCheckFilled, IconClock, IconListCheck, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react';
-import { clock, CLIENT, DAY, dayTotal, findIssues, hm, hms, parseStop, PROJECT, totalsIf, whenLabel, type Record } from './model';
+import { clock, CLIENT, DAY, dayTotal, findIssues, hm, hms, parseStop, planEndFor, PROJECT, totalsIf, whenLabel, type Record } from './model';
 import type { Actions } from './store';
 
 export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
@@ -10,12 +10,18 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
 }) {
   const [sheet, setSheet] = useState(false);
   const [custom, setCustom] = useState('');
+  const [preview, setPreview] = useState(false);
+  const wasOn = useRef(record.remindPastPlan);
+  useEffect(() => {
+    if (record.remindPastPlan && !wasOn.current) { setPreview(true); const t = setTimeout(() => setPreview(false), 6000); wasOn.current = true; return () => clearTimeout(t); }
+    wasOn.current = record.remindPastPlan;
+  }, [record.remindPastPlan]);
   const [done, setDone] = useState<{ title: string; body: string; id: string; t: number; label: string } | null>(null);
   const issues = findIssues(record, now);
   const running = record.entries.find((e) => e.end === null);
   const fromYesterday = running && running.start < DAY;
   const timerIssue = issues.find((i) => i.kind === 'timer');
-  const planEnd = running ? Math.max(...record.plans.filter((p) => p.start <= running.start && p.end > running.start).map((p) => p.end), running.start + 30) : 0;
+  const planEnd = running ? planEndFor(record, running.start) : null;
   const reviewed = issues.length === 0 && record.log.length > 0;
   const sundayNow = dayTotal(record, 0, now);
   const stopAt = (t: number) => {
@@ -98,7 +104,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
           {timerIssue && timerIssue.kind === 'timer' && (
             <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
               <Text size="sm" fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
-              <Text size="sm" mt={4}>Your timer kept running overnight. Your plan ended at {clock(planEnd)}.</Text>
+              <Text size="sm" mt={4}>Your timer kept running overnight.{planEnd !== null ? ` Your plan ended at ${clock(planEnd)}.` : ''}</Text>
               <Button size="sm" color="orange" mt="sm" fullWidth onClick={() => setSheet(true)}>Choose when you stopped</Button>
               <Text size="xs" c="dimmed" mt="sm">{issues.length > 1 ? `${issues.length - 1} more ${issues.length - 1 === 1 ? 'thing' : 'things'} to check on the web before you bill.` : 'That’s the only thing to fix.'}</Text>
             </Paper>
@@ -113,6 +119,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
             <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-teal-0)', border: '1px solid var(--mantine-color-teal-2)' }}>
               <Text size="sm" fw={700} c="teal.9">Yesterday is ready to bill</Text>
               <Text size="sm" mt={4}>Reviewed on the web. {hm(dayTotal(record, 0, now))} for Northwind Studio.</Text>
+              {record.remindPastPlan && <Text size="xs" c="dimmed" mt="sm">This phone will ask if a timer runs an hour past your plan.</Text>}
             </Paper>
           )}
 
@@ -141,6 +148,16 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
           ))}
         </Stack>
       </ScrollArea>
+      {preview && (
+        <Paper shadow="lg" radius="lg" p="sm" style={{ position: 'absolute', top: 34, left: 10, right: 10, zIndex: 20, background: 'rgba(250,250,252,.97)', border: '1px solid var(--mantine-color-gray-3)' }}>
+          <Group justify="space-between" mb={4}>
+            <Text size="11px" fw={600} c="dimmed">Tracker, now</Text>
+            <Text size="11px" c="dimmed">Preview</Text>
+          </Group>
+          <Text size="sm" fw={700}>Still on Call with Northwind?</Text>
+          <Text size="xs" mt={2}>Your plan ended an hour ago. Stop it at 17:00, or keep going.</Text>
+        </Paper>
+      )}
       {sheet && running && (
         <Box style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'flex-end', zIndex: 10 }} onClick={() => setSheet(false)}>
           <Paper p="md" radius="xl" w="100%" style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }} onClick={(e) => e.stopPropagation()}>
@@ -148,7 +165,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
             <Text size="xs" c="dimmed" mt={2} mb="sm">{running.desc} started at {clock(running.start)} yesterday.</Text>
             <Stack gap={8}>
               {[
-                { t: planEnd, label: `At ${clock(planEnd)}, when your plan ended`, s: true },
+                ...(planEnd !== null ? [{ t: planEnd, label: `At ${clock(planEnd)}, when your plan ended`, s: true }] : []),
                 { t: now, label: `Just now, at ${clock(now)}`, s: false },
               ].map((o) => (
                 <UnstyledButton key={o.label} onClick={() => stopAt(o.t)} p="sm" style={{ borderRadius: 10, border: `1px solid var(--mantine-color-${o.s ? 'violet-4' : 'gray-3'})`, background: o.s ? 'var(--mantine-color-violet-0)' : 'white' }}>

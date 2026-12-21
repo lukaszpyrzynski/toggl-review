@@ -2,7 +2,7 @@ import { ActionIcon, Box, Button, Divider, Group, Paper, ScrollArea, Stack, Swit
 import { TimeInput } from '@mantine/dates';
 import { IconArrowBackUp, IconCheck, IconCircleCheckFilled, IconX } from '@tabler/icons-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { clock, DAY, dayTotal, hm, money, parseStop, PROJECT, totalsIf, whenLabel, type Issue, type Record } from './model';
+import { clock, DAY, dayTotal, hm, money, parseStop, planEndFor, PROJECT, totalsIf, whenLabel, type Issue, type Record } from './model';
 import type { Actions } from './store';
 
 function Option({ children, hint, suggested, onClick }: { children: ReactNode; hint?: string; suggested?: boolean; onClick: () => void }) {
@@ -24,35 +24,48 @@ function Option({ children, hint, suggested, onClick }: { children: ReactNode; h
 
 function TimerIssue({ issue, record, now, actions }: { issue: Extract<Issue, { kind: 'timer' }>; record: Record; now: number; actions: Actions }) {
   const e = issue.entry;
-  const planEnd = Math.max(...record.plans.filter((p) => p.start <= e.start && p.end > e.start).map((p) => p.end), e.start + 30);
+  const planEnd = planEndFor(record, e.start);
   const [custom, setCustom] = useState(false);
-  const [val, setVal] = useState(clock(planEnd));
+  const [val, setVal] = useState(clock(planEnd ?? e.start + 60));
   const { t, ok } = parseStop(val, e.start, now);
   const hint = (end: number) => {
     const x = totalsIf(record, e.id, end, now);
     return end >= DAY ? `Yesterday becomes ${hm(x.yesterday)}, and ${hm(x.today)} lands on today` : `Yesterday goes down to ${hm(x.yesterday)}`;
   };
+  const stop = (end: number) => actions.stopTimerAt(e.id, end, `Stopped ${e.desc} at ${whenLabel(end)}`);
   const from = e.source === 'phone' ? ' on your phone' : '';
+  // Calls run over, so the plan is a starting point and later times are one click away
+  const base = planEnd ?? e.start;
+  const quick = [30, 60, 90].map((m) => base + m).filter((x) => x < now);
   return (
     <Stack gap="sm">
       <Text fw={600}>Your timer kept running overnight</Text>
       <Text size="sm" c="dimmed">{e.desc} started{from} at {clock(e.start)} yesterday and it’s still running. When did you actually stop?</Text>
-      <Option suggested hint={hint(planEnd)} onClick={() => actions.stopTimerAt(e.id, planEnd, `Stopped ${e.desc} at ${clock(planEnd)}`)}>
-        At {clock(planEnd)}, when your plan ended
-      </Option>
-      {!custom ? (
-        <Option onClick={() => setCustom(true)}>At another time</Option>
-      ) : (
-        <Paper withBorder p="sm" radius="md">
-          <Group align="flex-end" gap="xs" wrap="nowrap">
-            <TimeInput label="Stopped at" value={val} onChange={(ev) => setVal(ev.currentTarget.value)} style={{ flex: 1 }} autoFocus
-              error={!ok && val ? `Between ${clock(e.start)} yesterday and now` : undefined} />
-            <Button disabled={!ok} onClick={() => actions.stopTimerAt(e.id, t, `Stopped ${e.desc} at ${whenLabel(t)}`)}>Stop</Button>
-          </Group>
-          {ok && <Text size="xs" c="dimmed" mt={6}>{hint(t)}</Text>}
-          <Text size="xs" c="dimmed" mt={4}>A time before {clock(e.start)} counts as after midnight.</Text>
-        </Paper>
+      {planEnd !== null && (
+        <Option suggested hint={`Your plan for this block ended then. ${hint(planEnd)}`} onClick={() => stop(planEnd)}>
+          At {clock(planEnd)}, when your plan ended
+        </Option>
       )}
+      <Paper withBorder p="sm" radius="md">
+        <Text size="sm" fw={500}>{planEnd !== null ? 'Did it run over?' : 'Pick when it ended'}</Text>
+        <Group gap={6} mt={8}>
+          {quick.map((x) => (
+            <Button key={x} size="xs" variant="default" onClick={() => stop(x)}>{clock(x)}</Button>
+          ))}
+          <Button size="xs" variant={custom ? 'light' : 'subtle'} onClick={() => setCustom(true)}>Other time</Button>
+        </Group>
+        {custom && (
+          <>
+            <Group align="flex-end" gap="xs" wrap="nowrap" mt="sm">
+              <TimeInput label="Stopped at" value={val} onChange={(ev) => setVal(ev.currentTarget.value)} style={{ flex: 1 }} autoFocus
+                error={!ok && val ? `Between ${clock(e.start)} yesterday and now` : undefined} />
+              <Button disabled={!ok} onClick={() => stop(t)}>Stop</Button>
+            </Group>
+            {ok && <Text size="xs" c="dimmed" mt={6}>{hint(t)}</Text>}
+            <Text size="xs" c="dimmed" mt={4}>A time before {clock(e.start)} counts as after midnight.</Text>
+          </>
+        )}
+      </Paper>
     </Stack>
   );
 }
@@ -146,6 +159,11 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
                 </Group>
               ))}
             </Stack>
+            <Paper p="md" radius="md" style={{ background: 'var(--mantine-color-violet-0)', border: '1px solid var(--mantine-color-violet-2)' }}>
+              <Text size="sm" fw={700} c="violet.9">Catch it earlier next time</Text>
+              <Text size="sm" mt={4}>Your phone can ask whether you’re still working when a timer runs an hour past your plan.</Text>
+              <Switch mt="sm" label="Ask me on my phone" checked={record.remindPastPlan} onChange={(e) => actions.setRemind(e.currentTarget.checked)} />
+            </Paper>
             <Divider />
             <Text size="sm" c="dimmed">Ready for today? Your Northwind plan starts again whenever you are.</Text>
             <Button onClick={onStartToday}>Start today’s timer</Button>

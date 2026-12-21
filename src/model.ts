@@ -14,6 +14,7 @@ export type Record = {
   dismissedGaps: string[];
   reviewed: boolean;
   log: string[]; // what the freelancer changed during review, in their words
+  remindPastPlan: boolean; // ask on the phone when a timer runs an hour past the plan
 };
 
 export const initialRecord = (): Record => ({
@@ -29,7 +30,14 @@ export const initialRecord = (): Record => ({
   dismissedGaps: [],
   reviewed: false,
   log: [],
+  remindPastPlan: false,
 });
+
+// When the planned block a timer started in ends, or null if nothing was planned
+export function planEndFor(r: Record, start: number): number | null {
+  const ends = r.plans.filter((p) => p.start <= start && p.end > start).map((p) => p.end);
+  return ends.length ? Math.max(...ends) : null;
+}
 
 export const endOf = (e: Entry, now: number) => e.end ?? now;
 export const dur = (e: Entry, now: number) => Math.max(0, endOf(e, now) - e.start);

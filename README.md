@@ -26,15 +26,15 @@ The freelancer remembers yesterday well enough to confirm or correct a suggestio
 
 In the prototype it’s Monday 21 December at 09:12, and the clock keeps running. Time counts on the day it actually passed, so an overnight timer splits between yesterday and today, and every view uses that one rule. That’s how the web calendar, the review, the phone list and the phone totals always agree.
 
-Problems are listed by how much money they move, biggest first. The timer suggests 17:00 because that’s when the planned block ended. The gap suggests logging it as planned, with “I wasn’t working” just as quick. The overlap has no suggestion, because the plan says nothing about which of the two logs is right.
+Problems are listed by how much money they move, biggest first. The timer suggests 17:00 because that’s when the planned block ended, and it says so. The plan is only a starting point, because the timer started on the way to a call and calls run over, so later times sit one click away. Without a plan there is no suggestion at all, only the question of when it ended. The gap suggests logging it as planned, with “I wasn’t working” just as quick. The overlap has no suggestion, because the plan says nothing about which of the two logs is right.
 
 The fix happens on the web, as the brief asks. The phone shows the same record, a short banner about the overnight timer and a way to stop it. Stopping it there asks when it actually stopped rather than stopping it silently. Sync is simulated with a delay of about a second.
 
-The app is called Tracker and doesn’t use Toggl’s branding, since the brief says it doesn’t need to look like Toggl. The components come from Mantine.
+On a narrow screen, such as a phone, the prototype shows one device at a time with a switch between them. It’s meant for a laptop. The app is called Tracker and doesn’t use Toggl’s branding, since the brief says it doesn’t need to look like Toggl. The components come from Mantine.
 
 ## What I left out
 
-I didn’t try to prevent the problem, so there are no reminders or auto-stop for long timers and no warning when an overlapping entry is created. I didn’t use calendar or device activity as evidence for the gap. Reviewing more than one day, invoicing, teams and approvals are out. I also considered a full review flow on the phone and skipped it, because the brief puts the fix on the web and the phone mainly needs to agree with it.
+Prevention is only sketched. At the end of the review the freelancer can turn on a reminder on the phone for when a timer runs an hour past the plan, and the phone shows a preview of it, but the reminder itself isn’t built. There is no auto-stop and no warning when an overlapping entry is created. I didn’t use calendar or device activity as evidence for the gap. Reviewing more than one day, invoicing, teams and approvals are out. I also considered a full review flow on the phone and skipped it, because the brief puts the fix on the web and the phone mainly needs to agree with it.
 
 ## Working with AI
 
