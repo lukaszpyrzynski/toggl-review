@@ -37,11 +37,11 @@ export function Web(p: {
                 <Badge variant="light" color="violet" size="lg" radius="sm" style={{ minWidth: 0, maxWidth: '100%' }}>{PROJECT} · {CLIENT}</Badge>
               </Group>
               <Stack gap={0} align="flex-end">
-                <Text fw={700} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
-                {fromYesterday && <Text size="11px" c="orange.8" fw={500}>Since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on your phone' : ''}</Text>}
+                <Text fw={700} className="tnum" c={fromYesterday ? 'warn.9' : 'dark'}>{hms(now - running.start)}</Text>
+                {fromYesterday && <Text size="11px" c="warn.9" fw={500}>Since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on your phone' : ''}</Text>}
               </Stack>
               <Tooltip label={fromYesterday ? 'This timer started yesterday. Choose when you stopped.' : 'Stop timer'}>
-                <ActionIcon size={40} radius="xl" color={fromYesterday ? 'orange' : 'red'}
+                <ActionIcon size={40} radius="xl" aria-label="Stop timer" color={fromYesterday ? 'warn' : 'red.9'}
                   onClick={() => (fromYesterday ? p.openReview('timer-' + running.id) : p.actions.stopRunningNow(now))}>
                   <IconPlayerStopFilled size={18} />
                 </ActionIcon>
@@ -59,12 +59,12 @@ export function Web(p: {
           <Paper m="md" mb={0} px="lg" py="md" radius="md" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
             <Group justify="space-between" align="center" wrap="nowrap" gap="lg">
               <Stack gap={4} style={{ minWidth: 0 }}>
-                <Text fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
+                <Text fw={700} c="warn.9">Yesterday doesn’t add up yet</Text>
                 <Text size="sm" c="dark.5">
                   It shows {hm(sunday)} for Northwind against {hm(planned)} planned. {issues.length === 1 ? 'One thing needs' : `${issues.length} things need`} a look before you bill it.
                 </Text>
               </Stack>
-              <Button color="orange" onClick={() => p.openReview()} style={{ flexShrink: 0 }}>Review yesterday</Button>
+              <Button color="warn" onClick={() => p.openReview()} style={{ flexShrink: 0 }}>Review yesterday</Button>
             </Group>
           </Paper>
         )}

@@ -64,29 +64,29 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
       <Group justify="space-between" px="md" py="xs">
         <Text fw={700} fz={22}>Timer</Text>
       </Group>
-      <ScrollArea style={{ flex: 1 }} px="md">
+      <ScrollArea style={{ flex: 1 }} px="md" viewportProps={{ tabIndex: 0 }}>
         <Stack gap="sm" pb="md">
           {running ? (
             <Paper p="md" radius="lg" style={{ background: fromYesterday ? 'var(--mantine-color-orange-0)' : 'var(--mantine-color-violet-0)', border: `1px solid var(--mantine-color-${fromYesterday ? 'orange-3' : 'violet-2'})` }}>
               <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
                 <Stack gap={2} style={{ minWidth: 0 }}>
-                  <Text fz={26} fw={700} lh={1.1} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
+                  <Text fz={26} fw={700} lh={1.1} className="tnum" c={fromYesterday ? 'warn.9' : 'dark'}>{hms(now - running.start)}</Text>
                   <Text size="sm" fw={600} truncate mt={4}>{running.desc}</Text>
                   <Text size="xs" c="dimmed" truncate>{PROJECT} · {CLIENT}</Text>
                 </Stack>
-                <ActionIcon size={44} radius="xl" color={fromYesterday ? 'orange' : 'red'} aria-label="Stop timer" onClick={() => (fromYesterday ? setSheet(true) : actions.stopRunningNow(now))}>
+                <ActionIcon size={44} radius="xl" color={fromYesterday ? 'warn' : 'red.9'} aria-label="Stop timer" onClick={() => (fromYesterday ? setSheet(true) : actions.stopRunningNow(now))}>
                   <IconPlayerStopFilled size={18} />
                 </ActionIcon>
               </Group>
               {fromYesterday && (
-                <Text size="xs" fw={600} c="orange.8" mt="sm">Started yesterday at {clock(running.start)}{running.source === 'phone' ? ' on this phone' : ''}</Text>
+                <Text size="xs" fw={600} c="warn.9" mt="sm">Started yesterday at {clock(running.start)}{running.source === 'phone' ? ' on this phone' : ''}</Text>
               )}
             </Paper>
           ) : (
             <Paper p="sm" radius="lg" withBorder>
               <Group justify="space-between">
                 <Text size="sm" c="dimmed">What are you working on?</Text>
-                <ActionIcon size={36} radius="xl" color="violet" onClick={() => actions.startTimer(now)}><IconPlayerPlayFilled size={14} /></ActionIcon>
+                <ActionIcon size={36} radius="xl" color="violet" aria-label="Start timer" onClick={() => actions.startTimer(now)}><IconPlayerPlayFilled size={14} /></ActionIcon>
               </Group>
             </Paper>
           )}
@@ -103,15 +103,15 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
           )}
           {timerIssue && timerIssue.kind === 'timer' && (
             <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
-              <Text size="sm" fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
+              <Text size="sm" fw={700} c="warn.9">Yesterday doesn’t add up yet</Text>
               <Text size="sm" mt={4}>Your timer kept running overnight.{planEnd !== null ? ` Your plan ended at ${clock(planEnd)}.` : ''}</Text>
-              <Button size="sm" color="orange" mt="sm" fullWidth onClick={() => setSheet(true)}>Choose when you stopped</Button>
+              <Button size="sm" color="warn" mt="sm" fullWidth onClick={() => setSheet(true)}>Choose when you stopped</Button>
               <Text size="xs" c="dimmed" mt="sm">{issues.length > 1 ? `${issues.length - 1} more ${issues.length - 1 === 1 ? 'thing' : 'things'} to check on the web before you bill.` : 'That’s the only thing to fix.'}</Text>
             </Paper>
           )}
           {!timerIssue && issues.length > 0 && (
             <Paper p="md" radius="lg" style={{ background: 'var(--mantine-color-orange-0)', border: '1px solid var(--mantine-color-orange-2)' }}>
-              <Text size="sm" fw={700} c="orange.9">Yesterday doesn’t add up yet</Text>
+              <Text size="sm" fw={700} c="warn.9">Yesterday doesn’t add up yet</Text>
               <Text size="sm" mt={4}>{issues.length === 1 ? 'One thing still needs' : `${issues.length} things still need`} a look. Review them on the web before you bill this day.</Text>
             </Paper>
           )}
@@ -130,7 +130,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
                   <Text fw={700} size="sm">{d === 1 ? 'Today' : 'Yesterday'}</Text>
                   {d === 0 && reviewed && <IconCircleCheckFilled size={14} color="var(--mantine-color-teal-6)" />}
                 </Group>
-                <Text fw={700} size="sm" c={d === 0 && issues.length ? 'orange.8' : 'dark'}>{hm(dayTotal(record, d, now))}</Text>
+                <Text fw={700} size="sm" c={d === 0 && issues.length ? 'warn.9' : 'dark'}>{hm(dayTotal(record, d, now))}</Text>
               </Group>
               {d === 1 && items.length === 0 && <Text size="xs" c="dimmed">Nothing finished yet today.</Text>}
               {items.map(({ e, s: from, en: to }) => (

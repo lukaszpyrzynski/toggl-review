@@ -52,7 +52,7 @@ function TimerIssue({ issue, record, now, actions }: { issue: Extract<Issue, { k
           {quick.map((x) => (
             <Button key={x} size="xs" variant="default" onClick={() => stop(x)}>{clock(x)}</Button>
           ))}
-          <Button size="xs" variant={custom ? 'light' : 'subtle'} onClick={() => setCustom(true)}>Other time</Button>
+          <Button size="xs" variant={custom ? 'default' : 'subtle'} color="violet.8" onClick={() => setCustom(true)}>Other time</Button>
         </Group>
         {custom && (
           <>
@@ -143,7 +143,7 @@ export function ReviewPanel({ record, before, now, issues, active, setActive, ac
         </Group>
         {!done && <Text size="xs" c="dimmed">{Math.round(before) !== Math.round(total) ? `It showed ${hm(before)} (${money(before)}) this morning` : `Against ${hm(record.plans.reduce((x, p) => x + p.end - p.start, 0))} planned`}</Text>}
       </Box>
-      <ScrollArea style={{ flex: 1 }}>
+      <ScrollArea style={{ flex: 1 }} viewportProps={{ tabIndex: 0 }}>
         {done ? (
           <Stack p="md" gap="md">
             <ThemeIcon size={44} radius="xl" color="teal"><IconCheck /></ThemeIcon>

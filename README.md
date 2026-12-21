@@ -30,7 +30,7 @@ Problems are listed by how much money they move, biggest first. The timer sugges
 
 The fix happens on the web, as the brief asks. The phone shows the same record, a short banner about the overnight timer and a way to stop it. Stopping it there asks when it actually stopped rather than stopping it silently. Sync is simulated with a delay of about a second.
 
-On a narrow screen, such as a phone, the prototype shows one device at a time with a switch between them. It’s meant for a laptop. The app is called Tracker and doesn’t use Toggl’s branding, since the brief says it doesn’t need to look like Toggl. The components come from Mantine.
+Text and controls meet WCAG 2.1 AA, checked with axe-core across ten states of the flow, and every problem in the calendar can be reached with the keyboard. On a narrow screen, such as a phone, the prototype shows one device at a time with a switch between them. It’s meant for a laptop. The app is called Tracker and doesn’t use Toggl’s branding, since the brief says it doesn’t need to look like Toggl. The components come from Mantine.
 
 ## What I left out
 
