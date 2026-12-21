@@ -32,8 +32,10 @@ export function Web(p: {
         <Group h={60} px="md" gap="sm" wrap="nowrap" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
           {running ? (
             <>
-              <Text fw={600} style={{ flex: 1 }} truncate>{running.desc}</Text>
-              <Badge variant="light" color="violet" size="lg" radius="sm">{PROJECT} · {CLIENT}</Badge>
+              <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                <Text fw={600} style={{ flexShrink: 0 }}>{running.desc}</Text>
+                <Badge variant="light" color="violet" size="lg" radius="sm" style={{ minWidth: 0, maxWidth: '100%' }}>{PROJECT} · {CLIENT}</Badge>
+              </Group>
               <Stack gap={0} align="flex-end">
                 <Text fw={700} className="tnum" c={fromYesterday ? 'orange.8' : 'dark'}>{hms(now - running.start)}</Text>
                 {fromYesterday && <Text size="11px" c="orange.8" fw={500}>Since yesterday {clock(running.start)}{running.source === 'phone' ? ', started on your phone' : ''}</Text>}

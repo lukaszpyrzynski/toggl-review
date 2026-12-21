@@ -47,7 +47,7 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
   }));
 
   return (
-    <Box w={360} h={740} style={{ borderRadius: 44, border: '10px solid #111', background: 'white', overflow: 'hidden', position: 'relative', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 50px rgba(0,0,0,.18)', flexShrink: 0 }}>
+    <Box w={360} style={{ height: 'min(740px, calc(100vh - 72px))', borderRadius: 44, border: '10px solid #111', background: 'white', overflow: 'hidden', position: 'relative', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 50px rgba(0,0,0,.18)', flexShrink: 0 }}>
       <Group justify="space-between" px={22} pt={12} pb={4}>
         <Text size="xs" fw={600}>{clock(now)}</Text>
         <Group gap={4}>
@@ -97,13 +97,13 @@ export function Phone({ record, now, syncing, actions, onStopFromPhone }: {
               <Text size="sm" fw={600}>This timer kept running overnight</Text>
               <Text size="xs" c="dimmed" mt={2}>It started at {clock(timerIssue.entry.start)} yesterday. Your plan ended at {clock(planEnd)}.</Text>
               <Button size="xs" color="orange" mt="xs" fullWidth onClick={() => setSheet(true)}>Choose when you stopped</Button>
-              <Text size="11px" c="dimmed" mt={6}>You can check the rest of yesterday on your laptop.</Text>
+              <Text size="11px" c="dimmed" mt={6}>The rest of yesterday can be reviewed on the web.</Text>
             </Paper>
           )}
           {!timerIssue && issues.length > 0 && (
             <Paper p="sm" radius="lg" style={{ background: 'var(--mantine-color-orange-0)' }}>
               <Text size="sm" fw={600}>Yesterday isn’t ready to bill yet</Text>
-              <Text size="xs" c="dimmed" mt={2}>{issues.length === 1 ? 'One thing still needs' : `${issues.length} things still need`} a look. It’s quickest on your laptop.</Text>
+              <Text size="xs" c="dimmed" mt={2}>{issues.length === 1 ? 'One thing still needs' : `${issues.length} things still need`} a look. Review them on the web before you bill this day.</Text>
             </Paper>
           )}
           {reviewed && (
