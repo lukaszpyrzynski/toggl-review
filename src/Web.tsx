@@ -19,11 +19,11 @@ export function Web(p: {
     <Box style={{ display: 'flex', height: '100%', background: 'white' }}>
       <Stack w={196} p="sm" gap={2} style={{ background: 'var(--mantine-color-gray-0)', borderRight: '1px solid var(--mantine-color-gray-2)', flexShrink: 0 }}>
         <Text fw={800} fz="lg" px="sm" py="xs" c="violet.7">Tracker</Text>
-        <NavLink label="Timer" leftSection={<IconClock size={16} />} active variant="light" color="violet" />
-        <NavLink label="Calendar" leftSection={<IconCalendar size={16} />} />
-        <NavLink label="Reports" leftSection={<IconChartBar size={16} />} />
-        <NavLink label="Projects" leftSection={<IconFolder size={16} />} />
-        <NavLink label="Clients" leftSection={<IconUsers size={16} />} />
+        <NavLink label="Timer" leftSection={<IconClock size={16} />} active variant="light" color="violet" style={{ cursor: "default" }} />
+        <NavLink label="Calendar" leftSection={<IconCalendar size={16} />} style={{ cursor: "default" }} />
+        <NavLink label="Reports" leftSection={<IconChartBar size={16} />} style={{ cursor: "default" }} />
+        <NavLink label="Projects" leftSection={<IconFolder size={16} />} style={{ cursor: "default" }} />
+        <NavLink label="Clients" leftSection={<IconUsers size={16} />} style={{ cursor: "default" }} />
       </Stack>
       <Box style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Group h={60} px="md" gap="sm" wrap="nowrap" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
